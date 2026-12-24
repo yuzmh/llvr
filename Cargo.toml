@@ -1,5 +1,5 @@
 [workspace]
-members = ["src/*"]
+members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
@@ -14,21 +14,21 @@ categories = ["api-bindings", "compilers"]
 [workspace.dependencies]
 cc = "1"
 llvm-sys = { version = "231.0.6", features = ["prefer-dynamic"] }
-llvr-ana = { version = "0.1.0", path = "src/ana" }
-llvr-bit = { version = "0.1.0", path = "src/bit" }
-llvr-core = { version = "0.1.0", path = "src/core" }
-llvr-dbg = { version = "0.1.0", path = "src/dbg" }
-llvr-disasm = { version = "0.1.0", path = "src/disasm" }
-llvr-exec = { version = "0.1.0", path = "src/exec" }
-llvr-ir = { version = "0.1.0", path = "src/ir" }
-llvr-link = { version = "0.1.0", path = "src/link" }
-llvr-lld = { version = "0.1.0", path = "src/lld" }
-llvr-lto = { version = "0.1.0", path = "src/lto" }
-llvr-obj = { version = "0.1.0", path = "src/obj" }
-llvr-orc = { version = "0.1.0", path = "src/orc" }
-llvr-pass = { version = "0.1.0", path = "src/pass" }
-llvr-remark = { version = "0.1.0", path = "src/remark" }
-llvr-target = { version = "0.1.0", path = "src/target" }
+llvr-ana = { version = "0.1.0", path = "crates/ana" }
+llvr-bit = { version = "0.1.0", path = "crates/bit" }
+llvr-core = { version = "0.1.0", path = "crates/core" }
+llvr-dbg = { version = "0.1.0", path = "crates/dbg" }
+llvr-disasm = { version = "0.1.0", path = "crates/disasm" }
+llvr-exec = { version = "0.1.0", path = "crates/exec" }
+llvr-ir = { version = "0.1.0", path = "crates/ir" }
+llvr-link = { version = "0.1.0", path = "crates/link" }
+llvr-lld = { version = "0.1.0", path = "crates/lld" }
+llvr-lto = { version = "0.1.0", path = "crates/lto" }
+llvr-obj = { version = "0.1.0", path = "crates/obj" }
+llvr-orc = { version = "0.1.0", path = "crates/orc" }
+llvr-pass = { version = "0.1.0", path = "crates/pass" }
+llvr-remark = { version = "0.1.0", path = "crates/remark" }
+llvr-target = { version = "0.1.0", path = "crates/target" }
 trybuild = "1"
 
 [workspace.lints.rust]

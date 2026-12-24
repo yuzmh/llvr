@@ -6,10 +6,10 @@ feel like LLVM designed for Rust, not like C bindings.
 
 ## Architecture
 
-- `src/llvr` is the facade: re-exports and crate documentation only. Users
+- `crates/llvr` is the facade: re-exports and crate documentation only. Users
   depend on it alone. Each component is a module behind a feature of the same
   name, and its main types are also exported at the root.
-- `src/core` owns the shared types. Other crates depend on it, never the other
+- `crates/core` owns the shared types. Other crates depend on it, never the other
   way round, and never define a handle twice.
 - A new part of LLVM-C goes to the crate that fits best. A new crate needs a
   concrete reason, such as a library that not everyone has.
@@ -45,9 +45,9 @@ feel like LLVM designed for Rust, not like C bindings.
 ## Tests
 
 - Tests live in the `tests/` of their crate, benchmarks in `benches/`.
-  `src/llvr/tests/fail` holds programs that must not compile. Documentation is
+  `crates/llvr/tests/fail` holds programs that must not compile. Documentation is
   rustdoc, with an example for each component.
-- Every LLVM-C function is called, or listed in `src/llvr/tests/coverage/table.rs`
+- Every LLVM-C function is called, or listed in `crates/llvr/tests/coverage/table.rs`
   with its Rust equivalent or the reason why it is not needed.
 
 Before committing:

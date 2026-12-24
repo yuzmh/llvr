@@ -8,7 +8,7 @@ error[E0277]: `*mut LLVMModule` cannot be shared between threads safely
   |
   = help: within `llvr::Module<'_>`, the trait `Sync` is not implemented for `*mut LLVMModule`
 note: required because it appears within the type `llvr::Module<'_>`
- --> $WORKSPACE/src/core/src/module.rs
+ --> $WORKSPACE/crates/core/src/module.rs
   |
   | pub struct Module<'c> {
   |            ^^^^^^
@@ -28,7 +28,7 @@ error[E0277]: `*mut LLVMContext` cannot be shared between threads safely
   |
   = help: within `llvr::Module<'_>`, the trait `Sync` is not implemented for `*mut LLVMContext`
 note: required because it appears within the type `llvr::Context`
- --> $WORKSPACE/src/core/src/ctx.rs
+ --> $WORKSPACE/crates/core/src/ctx.rs
   |
   | pub struct Context {
   |            ^^^^^^^
@@ -39,7 +39,7 @@ note: required because it appears within the type `PhantomData<&llvr::Context>`
   | pub struct PhantomData<T: PointeeSized>;
   |            ^^^^^^^^^^^
 note: required because it appears within the type `llvr::Module<'_>`
- --> $WORKSPACE/src/core/src/module.rs
+ --> $WORKSPACE/crates/core/src/module.rs
   |
   | pub struct Module<'c> {
   |            ^^^^^^
@@ -76,7 +76,7 @@ note: required because it appears within the type `Option<Box<Box<(dyn for<'a> F
   | pub enum Option<T> {
   |          ^^^^^^
 note: required because it appears within the type `llvr::Context`
- --> $WORKSPACE/src/core/src/ctx.rs
+ --> $WORKSPACE/crates/core/src/ctx.rs
   |
   | pub struct Context {
   |            ^^^^^^^
@@ -87,7 +87,7 @@ note: required because it appears within the type `PhantomData<&llvr::Context>`
   | pub struct PhantomData<T: PointeeSized>;
   |            ^^^^^^^^^^^
 note: required because it appears within the type `llvr::Module<'_>`
- --> $WORKSPACE/src/core/src/module.rs
+ --> $WORKSPACE/crates/core/src/module.rs
   |
   | pub struct Module<'c> {
   |            ^^^^^^

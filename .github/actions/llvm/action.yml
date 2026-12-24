@@ -44,7 +44,7 @@ runs:
           "https://github.com/llvm/llvm-project/releases/download/llvmorg-$VERSION/$name.tar.zst"
         echo "$hash  llvm.tar.zst" | sha256sum -c
         # The `tar` of Git cannot make the links in the archive.
-        zstd -q -d --rm llvm.tar.zst
+        zstd -q -d --long=31 --rm llvm.tar.zst
         "$SYSTEMROOT/System32/tar.exe" -xf llvm.tar
         rm llvm.tar
         echo "LLVM_SYS_231_PREFIX=$(cygpath -m "$RUNNER_TEMP/$name")" >> "$GITHUB_ENV"
