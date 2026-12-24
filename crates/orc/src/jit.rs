@@ -305,6 +305,9 @@ impl LLJIT {
     }
 
     /// Writes every object to a directory before it is linked.
+    ///
+    /// The files are named after the modules. An object whose file cannot be
+    /// written is not linked.
     pub fn dump_objects(&mut self, dir: &str) {
         let dump = Mutex::new(Dump::new(dir, ""));
 
@@ -319,7 +322,8 @@ impl LLJIT {
     ///
     /// # Errors
     ///
-    /// Fails if the target or object layer has no such support.
+    /// Fails if the target or object layer has no such support. It needs JITLink,
+    /// which is not the default on Windows.
     pub fn enable_debug(&mut self) -> Result<()> {
         // SAFETY: the JIT is valid.
         unsafe { Error::check(LLVMOrcLLJITEnableDebugSupport(self.raw)) }

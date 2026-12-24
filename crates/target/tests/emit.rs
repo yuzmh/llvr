@@ -51,13 +51,17 @@ fn runs_executables() {
     let mut module = llvr_ir::parse(&ctx, "define i32 @main() {\n  ret i32 42\n}").unwrap();
     let machine = TargetMachine::host().unwrap();
     let dir = std::env::temp_dir().join(format!("llvr-exe-{}", std::process::id()));
-    let (obj, exe) = (dir.join("main.o"), dir.join("main"));
+    let obj = dir.join("main.o");
+    let exe = dir
+        .join("main")
+        .with_extension(std::env::consts::EXE_EXTENSION);
 
     std::fs::create_dir_all(&dir).unwrap();
     machine
         .emit_file(&mut module, FileType::Object, &obj)
         .unwrap();
-    let mut cc = std::process::Command::new("cc");
+    // On Windows, `cc` is not a compiler of the system, and LLVM brings `clang`.
+    let mut cc = std::process::Command::new(if cfg!(windows) { "clang" } else { "cc" });
     assert!(cc.arg(&obj).arg("-o").arg(&exe).status().unwrap().success());
     let status = std::process::Command::new(&exe).status().unwrap();
     std::fs::remove_dir_all(&dir).unwrap();

@@ -289,7 +289,8 @@ fn reports_failed_materialization() {
 #[test]
 fn replaces_units() {
     let mut jit = LLJIT::new().unwrap();
-    jit.enable_debug().unwrap();
+    // LLVM only supports debuggers with JITLink, and uses RuntimeDyld on Windows.
+    assert_eq!(jit.enable_debug().is_err(), cfg!(windows));
     let unit = Unit::new(
         &jit,
         "outer",
@@ -437,7 +438,14 @@ fn dumps_objects() {
 
     let mut jit = LLJIT::new().unwrap();
     jit.dump_objects(path);
-    jit.main().add_module(constant("one", 1)).unwrap();
+    let module = SafeModule::new(Context::new(), |ctx| {
+        let mut module = llvr_ir::parse(ctx, "define i32 @one() {\n  ret i32 1\n}\n")?;
+        // The file has this name, and Windows does not allow `<string>`.
+        module.set_name("one");
+
+        Ok(module)
+    });
+    jit.main().add_module(module.unwrap()).unwrap();
     assert_eq!(call(&jit, "one"), 1);
 
     let obj = object("define void @f() {\n  ret void\n}\n");
@@ -459,9 +467,17 @@ fn selects_layers() {
         jit.close().unwrap();
     }
 
-    run(LLJIT::builder()
-        .layer(|s, _| Layer::link(s).unwrap())
-        .build());
+    let link = LLJIT::builder().layer(|s, _| Layer::link(s).unwrap());
+
+    if cfg!(all(windows, target_arch = "aarch64")) {
+        // JITLink rejects these objects.
+        let jit = link.build().unwrap();
+        jit.main().add_module(constant("one", 1)).unwrap();
+        assert!(jit.lookup("one").is_err());
+    } else {
+        run(link.build());
+    }
+
     run(LLJIT::builder().layer(|s, _| Layer::dyld(s, false)).build());
     run(LLJIT::builder()
         .layer(|s, triple| {

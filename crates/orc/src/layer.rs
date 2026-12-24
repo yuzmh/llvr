@@ -27,6 +27,9 @@ impl<'j> Layer<'j> {
 
     /// Links with JITLink into this process.
     ///
+    /// JITLink does not support every target of LLVM: it cannot link objects of
+    /// Windows on ARM.
+    ///
     /// # Errors
     ///
     /// Fails if the page size is unknown.
