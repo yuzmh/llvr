@@ -1,18 +1,21 @@
 //! Types.
 
-use std::collections::HashSet;
-use std::ffi::{c_int, c_uint};
-use std::fmt;
-use std::marker::PhantomData;
+use std::{
+    collections::HashSet,
+    ffi::{c_int, c_uint},
+    fmt,
+    marker::PhantomData,
+};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::ctx::Context;
-use crate::error::{Message, ctext};
-use crate::fix::LLVMConstByteOfStringAndSize;
-use crate::kind::TypeKind;
-use crate::val::Value;
+use crate::{
+    ctx::Context,
+    error::{Message, ctext},
+    fix::LLVMConstByteOfStringAndSize,
+    kind::TypeKind,
+    val::Value,
+};
 
 /// A type owned by a context.
 ///

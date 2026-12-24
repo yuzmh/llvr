@@ -1,15 +1,11 @@
 //! The builder of debug information.
 
-use std::ffi::c_uint;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{ffi::c_uint, fmt, marker::PhantomData};
 
-use llvm_sys::debuginfo::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{debuginfo::*, prelude::*};
 use llvr_core::{Metadata, MetadataKind, Module, Value};
 
-use crate::node;
-use crate::{Checksum, Decl, MacroKind, Subprogram, Unit};
+use crate::{Checksum, Decl, MacroKind, Subprogram, Unit, node};
 
 mod record;
 mod types;

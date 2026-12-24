@@ -2,15 +2,15 @@
 
 use std::ffi::{c_int, c_uint};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::block::Block;
-use crate::kind::{
-    FastMath, FloatPred, GepFlags, IntPred, Opcode, Ordering, RmwOp, TailKind, ValueKind,
+use crate::{
+    block::Block,
+    kind::{FastMath, FloatPred, GepFlags, IntPred, Opcode, Ordering, RmwOp, TailKind, ValueKind},
+    scope::SyncScope,
+    ty::Type,
+    val::Value,
 };
-use crate::ty::Type;
-use crate::val::Value;
 
 refine! {
     /// An instruction.
@@ -281,12 +281,11 @@ impl<'m> Instruction<'m> {
         unsafe { LLVMGEPSetNoWrapFlags(raw, flags.0) }
     }
 
-    fn is_atomic(self) -> bool {
-        matches!(
-            self.op(),
-            Opcode::AtomicRMW | Opcode::Fence | Opcode::AtomicCmpXchg
-        ) || (matches!(self.op(), Opcode::Load | Opcode::Store)
-            && self.ordering() != Some(Ordering::NotAtomic))
+    /// Reports whether the instruction is atomic. Loads and stores are if they
+    /// have an ordering.
+    pub fn is_atomic(self) -> bool {
+        // SAFETY: the instruction is valid.
+        unsafe { LLVMIsAtomic(self.as_raw()) != 0 }
     }
 
     fn has_ordering(self) -> bool {
@@ -329,16 +328,18 @@ impl<'m> Instruction<'m> {
     }
 
     /// Returns the synchronization scope of an atomic instruction.
-    pub fn sync_scope(self) -> Option<u32> {
-        // SAFETY: the instruction is atomic.
-        self.only(self.is_atomic())
-            .map(|raw| unsafe { LLVMGetAtomicSyncScopeID(raw) })
+    pub fn sync_scope(self) -> Option<SyncScope<'m>> {
+        // SAFETY: the instruction is atomic, and its context has the scope.
+        self.only(self.is_atomic()).map(|raw| unsafe {
+            SyncScope::from_raw(LLVMGetAtomicSyncScopeID(raw), self.raw_ctx())
+        })
     }
 
     /// Sets the synchronization scope of an atomic instruction.
     #[track_caller]
-    pub fn set_sync_scope(self, scope: u32) {
+    pub fn set_sync_scope(self, scope: SyncScope<'m>) {
         let raw = self.expect(self.is_atomic());
+        let scope = scope.id_in(self.raw_ctx());
 
         // SAFETY: the instruction is atomic.
         unsafe { LLVMSetAtomicSyncScopeID(raw, scope) }
@@ -435,7 +436,8 @@ impl<'m> Instruction<'m> {
         let func = self.block().and_then(Block::func);
 
         assert!(
-            func.is_some_and(|f| v.usable_in(f.as_raw(), f.raw_module())),
+            // SAFETY: the function is valid and so is its module.
+            func.is_some_and(|f| unsafe { v.usable_in(f.as_raw(), f.raw_module()) }),
             "`{v}` belongs to another function"
         );
     }

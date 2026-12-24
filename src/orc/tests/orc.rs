@@ -1,7 +1,10 @@
 //! On-request compilation, with real execution.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, AtomicU32, Ordering},
+    mpsc,
+};
 
 use llvr_core::{Buffer, Context, Error, Result};
 use llvr_orc::{

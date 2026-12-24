@@ -1,7 +1,6 @@
 //! Options of a pipeline run.
 
-use std::ffi::CString;
-use std::fmt;
+use std::{ffi::CString, fmt};
 
 use llvm_sys::transforms::pass_builder::*;
 

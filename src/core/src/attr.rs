@@ -1,18 +1,17 @@
 //! Attributes of functions, parameters, results and calls.
 
-use std::ffi::c_uint;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{ffi::c_uint, fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::ctx::Context;
-use crate::error::{Error, Result, text, with_cstr};
-use crate::func::Function;
-use crate::inst::Instruction;
-use crate::kind::Denormal;
-use crate::ty::Type;
+use crate::{
+    ctx::Context,
+    error::{Error, Result, text, with_cstr},
+    func::Function,
+    inst::Instruction,
+    kind::Denormal,
+    ty::Type,
+};
 
 /// Attributes that hold a type.
 const TYPED: [&str; 6] = [
@@ -43,6 +42,9 @@ const VALUED: [&str; 13] = [
 
 /// Attributes that hold one range, or a list of ranges.
 const RANGED: [&str; 2] = ["range", "initializes"];
+
+/// The largest alignment.
+const MAX_ALIGN: u64 = 1 << 32;
 
 /// Where an attribute applies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -140,7 +142,7 @@ impl<'c> Attr<'c> {
     /// # Errors
     ///
     /// Fails if the attribute is unknown or does not take an integer, or if an
-    /// alignment is not a power of two.
+    /// alignment is not a power of two up to 2³².
     pub fn int(ctx: &'c Context, name: &str, v: u64) -> Result<Self> {
         let id = Self::known(name)?;
 
@@ -148,7 +150,7 @@ impl<'c> Attr<'c> {
             return Err(Error::new(format!("attribute `{name}` takes no integer")));
         }
 
-        if name.starts_with("align") && !v.is_power_of_two() {
+        if name.starts_with("align") && !(v.is_power_of_two() && v <= MAX_ALIGN) {
             return Err(Error::new(format!("invalid alignment {v}")));
         }
 

@@ -1,12 +1,13 @@
 //! Files.
 
-use std::ffi::{CStr, c_char};
-use std::fmt;
-use std::marker::PhantomData;
+use std::{
+    ffi::{CStr, c_char},
+    fmt,
+    marker::PhantomData,
+};
 
 use llvm_sys::object::*;
-use llvr_core::raw::fail;
-use llvr_core::{Buffer, Context, Error, Result};
+use llvr_core::{Buffer, Context, Error, Result, raw::fail};
 
 use crate::{Section, Sections, Symbol, Symbols};
 

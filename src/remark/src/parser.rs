@@ -1,13 +1,17 @@
 //! Reading.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
 use llvm_sys::remarks::*;
-use llvr_core::raw::ctext;
-use llvr_core::{Error, Result};
+use llvr_core::{Error, Result, raw::ctext};
 
 use crate::Remark;
+
+/// Returns the version of the remark library.
+pub fn version() -> u32 {
+    // SAFETY: always valid.
+    unsafe { LLVMRemarkVersion() }
+}
 
 /// Reads remarks that LLVM has serialized.
 pub struct Parser<'b> {

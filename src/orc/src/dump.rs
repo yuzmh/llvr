@@ -3,8 +3,7 @@
 use std::fmt;
 
 use llvm_sys::orc2::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Buffer, Error, Result};
+use llvr_core::{Buffer, Error, Result, raw::with_cstr};
 
 /// Writes objects to files with unique names.
 pub struct Dump(LLVMOrcDumpObjectsRef);

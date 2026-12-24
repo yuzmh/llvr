@@ -1,16 +1,10 @@
 //! COMDAT groups.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
-use llvm_sys::comdat::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{comdat::*, prelude::*};
 
-use crate::error::with_cstr;
-use crate::func::Function;
-use crate::global::Global;
-use crate::module::Module;
-use crate::val::Value;
+use crate::{error::with_cstr, func::Function, global::Global, module::Module, val::Value};
 
 mirror! {
     /// How a linker resolves duplicate groups.

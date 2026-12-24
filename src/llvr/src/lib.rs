@@ -23,8 +23,13 @@
 //! ```
 //!
 //! The root holds the types that build IR. Every other component is a module
-//! behind a Cargo feature with the same name. All of them are enabled by
-//! default except `lto`, which needs libLTO; the feature `full` includes it.
+//! behind a Cargo feature with the same name, and the root also exports its main
+//! types. What has a general name stays in its module, such as `obj::Symbol`,
+//! `orc::Unit`, `remark::Parser` and the functions of `bit`.
+//!
+//! The default features need only libLLVM. The feature `full` adds `lto`, which
+//! needs libLTO, and `lld-embed`, which needs a C++ compiler and the library of
+//! LLD.
 //!
 //! # Ownership
 //!
@@ -45,33 +50,47 @@ pub use llvr_core::{
     FlagBehavior, FloatPred, Function, Functions, GepFlags, Global, Globals, IFunc, IFuncs,
     Instruction, Instructions, IntPred, Linkage, Message, Metadata, MetadataKind, Module,
     NamedMetadata, NamedMetadataIter, Opcode, Ordering, Params, PtrAuth, Record, Records, Result,
-    RmwOp, Severity, Source, TailKind, TempMetadata, ThreadLocal, Type, TypeKind, UnnamedAddr, Use,
-    Value, ValueKind, Visibility, blake3, intrinsic, raw, rt,
+    RmwOp, Severity, Source, SyncScope, TailKind, TempMetadata, ThreadLocal, Type, TypeKind,
+    UnnamedAddr, Use, Value, ValueKind, Visibility, blake3, intrinsic, raw, rt,
 };
 
 #[cfg(feature = "ana")]
-pub use llvr_ana::{self as ana, Verify};
+pub use llvr_ana::{self as ana, Verify, view_cfg};
 #[cfg(feature = "bit")]
 pub use llvr_bit as bit;
 #[cfg(feature = "dbg")]
-pub use llvr_dbg as dbg;
+pub use llvr_dbg::{
+    self as dbg, Bits, Checksum, DebugNode, Decl, DiBuilder, DiFlags, Emission, Encoding,
+    GlobalVar, Lang, MacroFile, MacroKind, Place, Subprogram, TypeOpts,
+};
 #[cfg(feature = "disasm")]
-pub use llvr_disasm as disasm;
+pub use llvr_disasm::{self as disasm, Disasm, DisasmOpts, Symbolizer};
 #[cfg(feature = "exec")]
-pub use llvr_exec as exec;
+pub use llvr_exec::{
+    self as exec, Engine, EngineOpts, GenericValue, JitListener, MemoryManager, Symbol,
+};
 #[cfg(feature = "ir")]
-pub use llvr_ir::{self as ir, llvm};
+pub use llvr_ir::{self as ir, llvm, parse, parse_buffer};
 #[cfg(feature = "link")]
-pub use llvr_link as link;
+pub use llvr_link::{self as link, link};
+#[cfg(feature = "lld")]
+pub use llvr_lld::{self as lld, Flavor, Linker};
 #[cfg(feature = "lto")]
-pub use llvr_lto as lto;
+pub use llvr_lto::{self as lto, CodeGen, LtoInput, LtoModule, ThinCodeGen, ThinObjects};
 #[cfg(feature = "obj")]
-pub use llvr_obj as obj;
+pub use llvr_obj::{self as obj, Binary, BinaryKind, Reloc, Relocs, Section, Sections, Symbols};
 #[cfg(feature = "orc")]
-pub use llvr_orc as orc;
+pub use llvr_orc::{
+    self as orc, DependenceGroup, Dump, Dylib, Generator, LLJIT, LLJITBuilder, Layer, Lazy, Locked,
+    LookupKind, MachineBuilder, Materializer, Responsibility, SafeModule, Session, SymbolFlags,
+    Tracker,
+};
 #[cfg(feature = "pass")]
-pub use llvr_pass as pass;
+pub use llvr_pass::{self as pass, Level, PassOpts, Pipeline};
 #[cfg(feature = "remark")]
-pub use llvr_remark as remark;
+pub use llvr_remark::{self as remark, Remark};
 #[cfg(feature = "target")]
-pub use llvr_target as target;
+pub use llvr_target::{
+    self as target, ByteOrder, CodeGenLevel, CodeModel, FileType, GlobalIselAbort, Layout,
+    MachineOpts, RelocModel, Target, TargetMachine,
+};

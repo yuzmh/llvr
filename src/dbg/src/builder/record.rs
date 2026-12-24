@@ -2,13 +2,15 @@
 
 use std::ffi::c_uint;
 
-use llvm_sys::debuginfo::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{debuginfo::*, prelude::*};
 use llvr_core::{Block, Context, Instruction, Metadata, MetadataKind, Record, TempMetadata, Value};
 
 use super::DiBuilder;
-use crate::fix::{LLVMDIBuilderCreateLabel, LLVMDIBuilderInsertLabelAtEnd};
-use crate::{Decl, DiFlags, node};
+use crate::{
+    Decl, DiFlags,
+    fix::{LLVMDIBuilderCreateLabel, LLVMDIBuilderInsertLabelAtEnd},
+    node,
+};
 
 /// Where a record is inserted.
 #[derive(Clone, Copy, Debug)]
@@ -252,10 +254,9 @@ impl<'m> DiBuilder<'m> {
         loc: Metadata<'m>,
     ) {
         let func = self.func_at(at);
-        assert!(
-            v.usable_in(func, self.module),
-            "`{v}` belongs to another function or module"
-        );
+        // SAFETY: the function belongs to the module, which is borrowed.
+        let usable = unsafe { v.usable_in(func, self.module) };
+        assert!(usable, "`{v}` belongs to another function or module");
 
         self.expect(var, MetadataKind::LocalVariable);
         self.expect(expr, MetadataKind::Expression);

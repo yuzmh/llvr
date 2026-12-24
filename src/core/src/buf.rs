@@ -1,17 +1,14 @@
 //! Memory buffers.
 
-use std::fmt;
-use std::ops::Deref;
-use std::path::Path;
+use std::{fmt, ops::Deref, path::Path};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
 use crate::error::{Result, fail, with_cstr};
 
 /// An immutable byte buffer owned by LLVM.
 ///
-/// Creating one copies its contents, so it never borrows Rust memory.
+/// Creating one copies its contents, except with the unsafe [`Buffer::borrow`].
 pub struct Buffer {
     raw: LLVMMemoryBufferRef,
 }
@@ -33,6 +30,24 @@ impl Buffer {
                 bytes.as_ptr().cast(),
                 bytes.len(),
                 p,
+            ))
+        })
+    }
+
+    /// Wraps bytes without copying them.
+    ///
+    /// # Safety
+    ///
+    /// The bytes must not change or move while the buffer exists. If LLVM
+    /// parses text from it, a NUL must follow the last byte.
+    pub unsafe fn borrow(bytes: &[u8], name: &str) -> Self {
+        // SAFETY: the caller keeps the bytes valid. LLVM copies the name.
+        with_cstr(name, |p| unsafe {
+            Self::from_raw(LLVMCreateMemoryBufferWithMemoryRange(
+                bytes.as_ptr().cast(),
+                bytes.len(),
+                p,
+                0,
             ))
         })
     }

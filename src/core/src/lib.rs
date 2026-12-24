@@ -29,6 +29,7 @@ mod module;
 pub mod raw;
 mod record;
 pub mod rt;
+mod scope;
 mod ty;
 
 pub use attr::{At, Attr};
@@ -54,5 +55,6 @@ pub use meta::{
 };
 pub use module::Module;
 pub use record::{Record, Records};
+pub use scope::SyncScope;
 pub use ty::{Asm, Type};
 pub use val::{PtrAuth, Use, Value};

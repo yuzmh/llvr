@@ -5,14 +5,16 @@ use std::ffi::c_uint;
 use llvm_sys::core::*;
 
 use super::{Builder, expect_same};
-use crate::block::Block;
-use crate::bundle::Bundle;
-use crate::error::with_cstr;
-use crate::func::Function;
-use crate::inst::Instruction;
-use crate::kind::{Opcode, TypeKind};
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    block::Block,
+    bundle::Bundle,
+    error::with_cstr,
+    func::Function,
+    inst::Instruction,
+    kind::{Opcode, TypeKind},
+    ty::Type,
+    val::Value,
+};
 
 use llvm_sys::prelude::LLVMValueRef;
 

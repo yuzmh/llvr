@@ -1,17 +1,18 @@
 //! Link-time optimization.
 
-use std::cell::RefCell;
-use std::io::Write;
-use std::process::{Command, Stdio};
-use std::rc::Rc;
+use std::{
+    cell::RefCell,
+    io::Write,
+    process::{Command, Stdio},
+    rc::Rc,
+};
 
 use llvr_core::{Buffer, Context};
 use llvr_lto::{
     self, Cache, CodeGen, Definition, LtoInput, LtoModule, Permissions, PicModel, Scope,
     ThinCodeGen,
 };
-use llvr_obj::Binary;
-use llvr_obj::BinaryKind;
+use llvr_obj::{Binary, BinaryKind};
 use llvr_target::{Target, TargetMachine};
 
 const A: &str = "declare i32 @g()

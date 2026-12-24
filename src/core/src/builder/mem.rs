@@ -5,11 +5,14 @@ use std::ffi::c_uint;
 use llvm_sys::core::*;
 
 use super::{Builder, expect_float, expect_int, expect_same, expect_shuffle};
-use crate::error::with_cstr;
-use crate::inst::Instruction;
-use crate::kind::{GepFlags, Ordering, RmwOp, TypeKind};
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    error::with_cstr,
+    inst::Instruction,
+    kind::{GepFlags, Ordering, RmwOp, TypeKind},
+    scope::SyncScope,
+    ty::Type,
+    val::Value,
+};
 
 /// Memory.
 impl<'m> Builder<'m> {
@@ -258,7 +261,7 @@ impl<'m> Builder<'m> {
 
     /// Orders memory accesses across a synchronization scope.
     #[track_caller]
-    pub fn fence(&self, order: Ordering, scope: u32) -> Instruction<'m> {
+    pub fn fence(&self, order: Ordering, scope: SyncScope<'m>) -> Instruction<'m> {
         use Ordering::*;
 
         self.expect_position();
@@ -266,6 +269,8 @@ impl<'m> Builder<'m> {
             matches!(order, Acquire | Release | AcqRel | SeqCst),
             "invalid fence ordering {order:?}"
         );
+
+        let scope = scope.id_in(self.raw_ctx());
 
         // SAFETY: the ordering is valid for a fence.
         unsafe {
@@ -286,7 +291,7 @@ impl<'m> Builder<'m> {
         ptr: Value<'m>,
         v: Value<'m>,
         order: Ordering,
-        scope: u32,
+        scope: SyncScope<'m>,
     ) -> Instruction<'m> {
         use RmwOp::*;
 
@@ -308,6 +313,8 @@ impl<'m> Builder<'m> {
             ),
             _ => expect_int(v.ty()),
         }
+
+        let scope = scope.id_in(self.raw_ctx());
 
         // SAFETY: the operands are valid for the operation.
         unsafe {
@@ -332,7 +339,7 @@ impl<'m> Builder<'m> {
         cmp: Value<'m>,
         new: Value<'m>,
         order: (Ordering, Ordering),
-        scope: u32,
+        scope: SyncScope<'m>,
     ) -> Instruction<'m> {
         use Ordering::*;
 
@@ -348,6 +355,8 @@ impl<'m> Builder<'m> {
                 && matches!(order.1, Monotonic | Acquire | SeqCst),
             "invalid compare-exchange orderings {order:?}"
         );
+
+        let scope = scope.id_in(self.raw_ctx());
 
         // SAFETY: the operands and orderings are valid.
         unsafe {

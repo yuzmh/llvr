@@ -4,14 +4,14 @@
 //! minimum and the median over all samples. The variants of a workload are
 //! interleaved, so changes of the clock frequency affect all of them.
 
-use std::cell::Cell;
-use std::ffi::{CString, c_char};
-use std::hint::black_box;
-use std::time::Instant;
+use std::{
+    cell::Cell,
+    ffi::{CString, c_char},
+    hint::black_box,
+    time::Instant,
+};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
-use llvm_sys::{LLVMTypeKind, LLVMValueKind};
+use llvm_sys::{LLVMTypeKind, LLVMValueKind, core::*, prelude::*};
 use llvr_core::{Builder, Context, Function, GepFlags, IntPred, Module};
 
 /// Repetitions of the instruction sequence in one function.

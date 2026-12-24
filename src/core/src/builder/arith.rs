@@ -5,10 +5,12 @@ use std::ffi::c_int;
 use llvm_sys::core::*;
 
 use super::{Builder, expect_cast, expect_float, expect_int, expect_same};
-use crate::error::with_cstr;
-use crate::kind::{FloatPred, IntPred, Opcode};
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    error::with_cstr,
+    kind::{FloatPred, IntPred, Opcode},
+    ty::Type,
+    val::Value,
+};
 
 macro_rules! binary {
     ($check:ident; $($(#[$doc:meta])* $name:ident = $f:ident;)*) => {

@@ -1,9 +1,12 @@
 //! Generates the intrinsic catalogue from `src/intrinsic/table.txt`.
 
-use std::collections::BTreeMap;
-use std::fmt::Write;
-use std::path::{Path, PathBuf};
-use std::{env, fs};
+use std::{
+    collections::BTreeMap,
+    env,
+    fmt::Write,
+    fs,
+    path::{Path, PathBuf},
+};
 
 const TABLE: &str = "src/intrinsic/table.txt";
 

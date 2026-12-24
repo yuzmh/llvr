@@ -1,0 +1,27 @@
+[package]
+name = "llvr-lld"
+description = "Linking of programs with LLD for LLVR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+# Calls LLD as a library through a C++ bridge.
+embed = ["dep:cc"]
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-core.workspace = true
+
+[build-dependencies]
+cc = { workspace = true, optional = true }
+
+[dev-dependencies]
+llvr-ir.workspace = true
+llvr-target.workspace = true
+
+[lints]
+workspace = true

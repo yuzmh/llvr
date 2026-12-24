@@ -1,8 +1,12 @@
 //! Memory managers of a layer.
 
-use std::alloc::Layout;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::{
+    alloc::Layout,
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+};
 
 use llvr_core::{Context, Result};
 use llvr_exec::MemoryManager;

@@ -3,8 +3,7 @@
 use std::fmt;
 
 use llvm_sys::transforms::pass_builder::{LLVMRunPasses, LLVMRunPassesOnFunction};
-use llvr_core::raw::with_cstr;
-use llvr_core::{Error, Function, Module, Result};
+use llvr_core::{Error, Function, Module, Result, raw::with_cstr};
 use llvr_target::TargetMachine;
 
 use crate::PassOpts;

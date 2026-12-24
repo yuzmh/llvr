@@ -1,13 +1,17 @@
 //! Process-wide state of LLVM.
 
-use std::ffi::{CStr, CString, c_char, c_int, c_void};
-use std::path::Path;
-use std::ptr::NonNull;
-use std::sync::RwLock;
+use std::{
+    ffi::{CStr, CString, c_char, c_int, c_void},
+    path::Path,
+    ptr::NonNull,
+    sync::RwLock,
+};
 
-use llvm_sys::core::{LLVMGetVersion, LLVMIsMultithreaded, LLVMShutdown};
-use llvm_sys::error_handling::*;
-use llvm_sys::support::*;
+use llvm_sys::{
+    core::{LLVMGetVersion, LLVMIsMultithreaded, LLVMShutdown},
+    error_handling::*,
+    support::*,
+};
 
 use crate::error::{Error, Result, with_cstr};
 

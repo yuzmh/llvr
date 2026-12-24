@@ -7,8 +7,7 @@ use std::path::Path;
 #[cfg(unix)]
 use llvm_sys::bit_writer::LLVMWriteBitcodeToFD;
 use llvm_sys::bit_writer::{LLVMWriteBitcodeToFile, LLVMWriteBitcodeToMemoryBuffer};
-use llvr_core::raw::with_cstr;
-use llvr_core::{Buffer, Error, Module, Result};
+use llvr_core::{Buffer, Error, Module, Result, raw::with_cstr};
 
 /// Encodes a module as bitcode.
 pub fn write(module: &Module<'_>) -> Buffer {

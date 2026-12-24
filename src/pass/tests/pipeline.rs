@@ -2,8 +2,10 @@
 
 use llvr_ana::Verify;
 use llvr_core::Context;
-use llvr_pass::legacy::{FuncPassManager, PassManager};
-use llvr_pass::{Level, PassOpts, Pipeline};
+use llvr_pass::{
+    Level, PassOpts, Pipeline,
+    legacy::{FuncPassManager, PassManager},
+};
 use llvr_target::TargetMachine;
 
 const SUM: &str = "define i32 @sum(ptr %data, i32 %len) {

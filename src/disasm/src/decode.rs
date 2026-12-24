@@ -1,14 +1,14 @@
 //! Decoding.
 
-use std::ffi::c_void;
-use std::fmt;
+use std::{ffi::c_void, fmt};
 
 use llvm_sys::disassembler::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Error, Result};
+use llvr_core::{Error, Result, raw::with_cstr};
 
-use crate::Symbolizer;
-use crate::symbolize::{State, address, operand};
+use crate::{
+    Symbolizer,
+    symbolize::{State, address, operand},
+};
 
 llvr_core::flags! {
     /// How instructions are printed.

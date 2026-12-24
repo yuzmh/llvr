@@ -1,23 +1,22 @@
 //! Instruction construction.
 
-use std::cell::Cell;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{cell::Cell, fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
 use cache::Cache;
 
-use crate::block::Block;
-use crate::error::with_cstr;
-use crate::func::Function;
-use crate::inst::Instruction;
-use crate::kind::{Opcode, TypeKind};
-use crate::meta::{Metadata, MetadataKind};
-use crate::module::Module;
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    block::Block,
+    error::with_cstr,
+    func::Function,
+    inst::Instruction,
+    kind::{Opcode, TypeKind},
+    meta::{Metadata, MetadataKind},
+    module::Module,
+    ty::Type,
+    val::Value,
+};
 
 mod arith;
 mod cache;
@@ -201,8 +200,10 @@ impl<'m> Builder<'m> {
         self.expect_position();
 
         for v in inst.operands() {
+            // SAFETY: the builder keeps its function and module valid.
+            let usable = unsafe { v.usable_in(self.func, self.module) };
             assert!(
-                v.as_block().is_some() || v.usable_in(self.func, self.module),
+                v.as_block().is_some() || usable,
                 "`{v}` belongs to another function"
             );
         }
@@ -233,10 +234,9 @@ impl<'m> Builder<'m> {
     #[track_caller]
     fn expect_new(&self, v: Value<'m>) -> Type<'m> {
         self.expect_position();
-        assert!(
-            v.usable_in(self.func, self.module),
-            "`{v}` belongs to another function or module"
-        );
+        // SAFETY: the position was checked and the module is borrowed.
+        let usable = unsafe { v.usable_in(self.func, self.module) };
+        assert!(usable, "`{v}` belongs to another function or module");
 
         let ty = v.ty();
         self.cache.set(v.as_raw(), ty.as_raw());
@@ -374,9 +374,8 @@ fn expect_float(ty: Type<'_>) {
     );
 }
 
-/// Asserts that a cast between two types is valid.
-#[track_caller]
-pub fn expect_cast(op: Opcode, from: Type<'_>, to: Type<'_>) {
+/// Reports whether a cast is valid.
+pub fn is_cast(op: Opcode, from: Type<'_>, to: Type<'_>) -> bool {
     let (a, b) = (from.scalar(), to.scalar());
     let bits = |ty: Type<'_>| match ty.kind() {
         TypeKind::Half | TypeKind::BFloat => 16,
@@ -391,7 +390,7 @@ pub fn expect_cast(op: Opcode, from: Type<'_>, to: Type<'_>) {
     let lanes = |ty: Type<'_>| ty.is_vector().then(|| (ty.kind(), ty.len()));
     let same = from.raw_ctx() == to.raw_ctx() && lanes(from) == lanes(to);
 
-    let ok = match op {
+    match op {
         Opcode::Trunc => same && a.is_int() && b.is_int() && a.bits() > b.bits(),
         Opcode::ZExt | Opcode::SExt => same && a.is_int() && b.is_int() && a.bits() < b.bits(),
         Opcode::FPTrunc => same && a.is_float() && b.is_float() && bits(a) > bits(b),
@@ -414,9 +413,16 @@ pub fn expect_cast(op: Opcode, from: Type<'_>, to: Type<'_>) {
                 && size(from, a) == size(to, b)
         }
         _ => false,
-    };
+    }
+}
 
-    assert!(ok, "invalid {op:?} from `{from}` to `{to}`");
+/// Asserts that a cast is valid.
+#[track_caller]
+pub fn expect_cast(op: Opcode, from: Type<'_>, to: Type<'_>) {
+    assert!(
+        is_cast(op, from, to),
+        "invalid {op:?} from `{from}` to `{to}`"
+    );
 }
 
 /// Asserts that the operands of a shuffle are valid.

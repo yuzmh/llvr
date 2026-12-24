@@ -1,8 +1,10 @@
 //! Memory of the operands that a builder has checked.
 
-use std::cell::Cell;
-use std::ptr::null_mut;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::{
+    cell::Cell,
+    ptr::null_mut,
+    sync::atomic::{AtomicU32, Ordering},
+};
 
 use llvm_sys::prelude::*;
 

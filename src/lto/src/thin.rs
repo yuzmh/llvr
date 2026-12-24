@@ -1,18 +1,24 @@
 //! ThinLTO, which compiles modules separately after a joint analysis.
 
-use std::collections::HashSet;
-use std::ffi::{CString, c_int, c_uint};
-use std::fmt;
-use std::marker::PhantomData;
+use std::{
+    collections::HashSet,
+    ffi::{CString, c_int, c_uint},
+    fmt,
+    marker::PhantomData,
+};
 
 use llvm_sys::lto::*;
-use llvr_core::raw::{ctext, with_cstr};
-use llvr_core::{Buffer, Context, Error, Result};
+use llvr_core::{
+    Buffer, Context, Error, Result,
+    raw::{ctext, with_cstr},
+};
 use llvr_target::Target;
 
-use crate::fix::thinlto_module_get_object;
-use crate::lock::{checked, created, locked, owned, with_strs};
-use crate::{LtoModule, PicModel};
+use crate::{
+    LtoModule, PicModel,
+    fix::thinlto_module_get_object,
+    lock::{checked, created, locked, owned, with_strs},
+};
 
 /// Limits of the cache directory. Zero and `None` select the defaults of LLVM.
 #[derive(Clone, Copy, Debug, Default)]

@@ -1,14 +1,10 @@
 //! Operand bundles.
 
-use std::ffi::c_uint;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{ffi::c_uint, fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::error::text;
-use crate::val::Value;
+use crate::{error::text, val::Value};
 
 /// A tagged set of operands attached to a call.
 #[repr(transparent)]

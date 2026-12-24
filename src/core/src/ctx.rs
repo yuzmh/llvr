@@ -1,15 +1,13 @@
 //! The LLVM context.
 
-use std::ffi::{c_int, c_uint, c_void};
-use std::fmt;
+use std::{
+    ffi::{c_int, c_uint, c_void},
+    fmt,
+};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::diag::Diagnostic;
-use crate::error::with_cstr;
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{diag::Diagnostic, error::with_cstr, ty::Type, val::Value};
 
 type Handler = dyn FnMut(Diagnostic<'_>) + Send;
 
@@ -134,12 +132,6 @@ impl Context {
     pub fn meta_kind(&self, name: &str) -> u32 {
         // SAFETY: the pointer and length describe `name`.
         unsafe { LLVMGetMDKindIDInContext(self.raw, name.as_ptr().cast(), name.len() as c_uint) }
-    }
-
-    /// Returns the identifier of a synchronization scope, registering it if needed.
-    pub fn sync_scope(&self, name: &str) -> u32 {
-        // SAFETY: the pointer and length describe `name`.
-        unsafe { LLVMGetSyncScopeID(self.raw, name.as_ptr().cast(), name.len()) }
     }
 
     /// Looks up a named struct type.

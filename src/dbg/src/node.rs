@@ -2,13 +2,10 @@
 
 use std::ffi::c_char;
 
-use llvm_sys::debuginfo::*;
-use llvm_sys::prelude::*;
-use llvr_core::raw::text;
-use llvr_core::{Metadata, MetadataKind};
+use llvm_sys::{debuginfo::*, prelude::*};
+use llvr_core::{Metadata, MetadataKind, raw::text};
 
-use crate::DiFlags;
-use crate::fix::LLVMDISubprogramReplaceType;
+use crate::{DiFlags, fix::LLVMDISubprogramReplaceType};
 
 /// Reports whether a node is a type.
 pub fn is_type(md: Metadata<'_>) -> bool {

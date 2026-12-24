@@ -1,16 +1,10 @@
 //! Debug records.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::error::Message;
-use crate::inst::Instruction;
-use crate::kind::DbgKind;
-use crate::meta::Metadata;
-use crate::val::Value;
+use crate::{error::Message, inst::Instruction, kind::DbgKind, meta::Metadata, val::Value};
 
 /// Debug information attached before an instruction.
 ///

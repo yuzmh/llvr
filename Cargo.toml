@@ -11,6 +11,7 @@ keywords = ["llvm", "compiler", "jit", "codegen"]
 categories = ["api-bindings", "compilers"]
 
 [workspace.dependencies]
+cc = "1"
 llvm-sys = { version = "231.0.6", features = ["prefer-dynamic"] }
 llvr-ana = { version = "0.1.0", path = "src/ana" }
 llvr-bit = { version = "0.1.0", path = "src/bit" }
@@ -20,6 +21,7 @@ llvr-disasm = { version = "0.1.0", path = "src/disasm" }
 llvr-exec = { version = "0.1.0", path = "src/exec" }
 llvr-ir = { version = "0.1.0", path = "src/ir" }
 llvr-link = { version = "0.1.0", path = "src/link" }
+llvr-lld = { version = "0.1.0", path = "src/lld" }
 llvr-lto = { version = "0.1.0", path = "src/lto" }
 llvr-obj = { version = "0.1.0", path = "src/obj" }
 llvr-orc = { version = "0.1.0", path = "src/orc" }

@@ -1,17 +1,17 @@
 //! Sessions, libraries, names and lookups.
 
-use std::collections::HashSet;
-use std::ffi::c_void;
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
-use std::sync::mpsc;
+use std::{
+    collections::HashSet, ffi::c_void, fmt, marker::PhantomData, mem::ManuallyDrop, sync::mpsc,
+};
 
-use llvm_sys::error::LLVMErrorRef;
-use llvm_sys::orc2::lljit::*;
-use llvm_sys::orc2::*;
-use llvr_core::raw::{ctext, with_cstr};
-use llvr_core::{Buffer, Error, Result};
+use llvm_sys::{
+    error::LLVMErrorRef,
+    orc2::{lljit::*, *},
+};
+use llvr_core::{
+    Buffer, Error, Result,
+    raw::{ctext, with_cstr},
+};
 use llvr_exec::Symbol;
 
 use crate::{Generator, LLJIT, SafeModule, Unit};

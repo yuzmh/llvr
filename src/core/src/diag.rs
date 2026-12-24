@@ -1,13 +1,13 @@
 //! Diagnostics.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
-use llvm_sys::core::{LLVMGetDiagInfoDescription, LLVMGetDiagInfoSeverity};
-use llvm_sys::prelude::LLVMDiagnosticInfoRef;
+use llvm_sys::{
+    core::{LLVMGetDiagInfoDescription, LLVMGetDiagInfoSeverity},
+    prelude::LLVMDiagnosticInfoRef,
+};
 
-use crate::error::Message;
-use crate::kind::Severity;
+use crate::{error::Message, kind::Severity};
 
 /// A diagnostic, valid only while its handler runs.
 pub struct Diagnostic<'a> {

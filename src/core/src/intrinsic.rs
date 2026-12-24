@@ -20,17 +20,18 @@
 
 use std::ffi::c_uint;
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::builder::Builder;
-use crate::ctx::Context;
-use crate::error::{Error, Message, Result, text};
-use crate::func::Function;
-use crate::kind::TypeKind;
-use crate::module::Module;
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    builder::Builder,
+    ctx::Context,
+    error::{Error, Message, Result, text},
+    func::Function,
+    kind::TypeKind,
+    module::Module,
+    ty::Type,
+    val::Value,
+};
 
 include!(concat!(env!("OUT_DIR"), "/intrinsics.rs"));
 

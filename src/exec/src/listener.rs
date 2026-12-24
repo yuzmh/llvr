@@ -1,7 +1,6 @@
 //! Listeners, which report compiled code to debuggers and profilers.
 
-use llvm_sys::execution_engine::*;
-use llvm_sys::prelude::LLVMJITEventListenerRef;
+use llvm_sys::{execution_engine::*, prelude::LLVMJITEventListenerRef};
 
 /// Reports compiled code to a debugger or profiler.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

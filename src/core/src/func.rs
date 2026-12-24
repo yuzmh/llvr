@@ -2,14 +2,15 @@
 
 use std::ffi::c_uint;
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::block::{Block, Blocks};
-use crate::error::{Error, Result, ctext, with_cstr};
-use crate::global::expect_module;
-use crate::kind::ValueKind;
-use crate::val::Value;
+use crate::{
+    block::{Block, Blocks},
+    error::{Error, Result, ctext, with_cstr},
+    global::expect_module,
+    kind::ValueKind,
+    val::Value,
+};
 
 refine! {
     /// A function.

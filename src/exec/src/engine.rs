@@ -4,20 +4,18 @@
 //! compiles lazily and removes code. The engines terminate the process if a
 //! symbol cannot be resolved.
 
-use std::cell::RefCell;
-use std::ffi::{CString, c_char};
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
-use std::ops::Deref;
+use std::{
+    cell::RefCell,
+    ffi::{CString, c_char},
+    fmt,
+    marker::PhantomData,
+    mem::ManuallyDrop,
+    ops::Deref,
+};
 
 use crate::{GenericValue, MemoryManager, Symbol, memory};
-use llvm_sys::core::*;
-use llvm_sys::execution_engine::*;
-use llvm_sys::prelude::*;
-use llvm_sys::target::LLVMCopyStringRepOfTargetData;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Context, Error, Message, Module, Result};
+use llvm_sys::{core::*, execution_engine::*, prelude::*, target::LLVMCopyStringRepOfTargetData};
+use llvr_core::{Context, Error, Message, Module, Result, raw::with_cstr};
 use llvr_target::{CodeModel, Target, TargetMachine};
 
 /// Settings of [`Engine::jit`].

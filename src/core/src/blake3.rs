@@ -1,7 +1,6 @@
 //! The BLAKE3 hash function of LLVM.
 
-use std::fmt;
-use std::mem::MaybeUninit;
+use std::{fmt, mem::MaybeUninit};
 
 use llvm_sys::blake3::*;
 

@@ -1,7 +1,9 @@
 //! Construction, inspection and transformation of IR.
 
 use llvr_ana::Verify;
-use llvr_core::{Builder, Context, FastMath, GepFlags, IntPred, Module, Opcode};
+use llvr_core::{
+    Buffer, Builder, Context, FastMath, GepFlags, IntPred, Module, Opcode, Ordering, SyncScope,
+};
 
 fn sum(ctx: &Context) -> Module<'_> {
     let module = Module::new(ctx, "sum");
@@ -144,4 +146,71 @@ mod misuse {
 
         Builder::new(&module).unreachable();
     }
+}
+
+#[test]
+fn selects_casts() {
+    let ctx = Context::new();
+    let (i8, i32, f32, ptr) = (ctx.i8(), ctx.i32(), ctx.f32(), ctx.ptr(0));
+    let op = |from: llvr_core::Type<'_>, signed, to| from.null().cast_op(signed, to, true);
+
+    assert_eq!(op(i8, false, i32), Some(Opcode::ZExt));
+    assert_eq!(op(i8, true, i32), Some(Opcode::SExt));
+    assert_eq!(op(i32, true, i8), Some(Opcode::Trunc));
+    assert_eq!(op(i32, false, f32), Some(Opcode::UIToFP));
+    assert_eq!(op(f32, false, i32), Some(Opcode::FPToSI));
+    assert_eq!(op(ptr, false, ctx.ptr(1)), Some(Opcode::AddrSpaceCast));
+    assert_eq!(op(ptr, false, ptr), Some(Opcode::BitCast));
+    assert_eq!(op(i8.vector(4), false, i32), Some(Opcode::BitCast));
+    assert_eq!(op(i8.vector(4), false, i32.vector(4)), Some(Opcode::ZExt));
+    assert_eq!(op(ptr, false, f32), None);
+    assert_eq!(op(i8.array(4), false, i32), None);
+}
+
+#[test]
+fn scopes_atomics() {
+    let ctx = Context::new();
+    let module = Module::new(&ctx, "m");
+    let f = module.add_func("f", ctx.void().func(&[ctx.ptr(0)], false));
+    let mut b = Builder::new(&module);
+    b.at_end(f.append_block("entry"));
+
+    let agent = ctx.sync_scope("agent");
+    assert_eq!(ctx.sync_scope("singlethread"), SyncScope::THREAD);
+    assert_ne!(agent, SyncScope::SYSTEM);
+
+    let fence = b.fence(Ordering::SeqCst, agent);
+    assert_eq!((fence.is_atomic(), fence.sync_scope()), (true, Some(agent)));
+    assert_eq!(
+        fence.to_string().trim(),
+        "fence syncscope(\"agent\") seq_cst"
+    );
+    fence.set_sync_scope(SyncScope::SYSTEM);
+    assert_eq!(fence.to_string().trim(), "fence seq_cst");
+
+    let load = b
+        .load(ctx.i32(), f.param(0).unwrap(), "x")
+        .as_inst()
+        .unwrap();
+    assert_eq!((load.is_atomic(), load.sync_scope()), (false, None));
+}
+
+/// The number of a scope means another one, or none, in other contexts.
+#[test]
+#[should_panic(expected = "the scope belongs to another context")]
+fn rejects_scopes_of_other_contexts() {
+    let (ctx, other) = (Context::new(), Context::new());
+    let module = Module::new(&ctx, "m");
+    let f = module.add_func("f", ctx.void().func(&[], false));
+    let mut b = Builder::new(&module);
+    b.at_end(f.append_block("entry"));
+    b.fence(Ordering::SeqCst, other.sync_scope("agent"));
+}
+
+#[test]
+fn borrows_buffers() {
+    let bytes = *b"some bytes";
+    // SAFETY: the bytes outlive the buffer.
+    let buf = unsafe { Buffer::borrow(&bytes, "bytes") };
+    assert_eq!((buf.as_ptr(), &*buf), (bytes.as_ptr(), &bytes[..]));
 }

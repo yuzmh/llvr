@@ -1,13 +1,8 @@
 //! Modules that a JIT may compile on any thread.
 
-use std::ffi::c_void;
-use std::fmt;
-use std::mem::ManuallyDrop;
-use std::ops::Deref;
+use std::{ffi::c_void, fmt, mem::ManuallyDrop, ops::Deref};
 
-use llvm_sys::error::LLVMErrorRef;
-use llvm_sys::orc2::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{error::LLVMErrorRef, orc2::*, prelude::*};
 use llvr_core::{Context, Error, Module, Result};
 use llvr_pass::{PassOpts, Pipeline};
 use llvr_target::TargetMachine;

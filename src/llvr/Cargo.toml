@@ -9,7 +9,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-# Everything that needs only libLLVM.
+# Everything that needs only libLLVM. `lld` starts the command of LLD.
 default = [
     "ir",
     "bit",
@@ -17,6 +17,7 @@ default = [
     "pass",
     "target",
     "link",
+    "lld",
     "obj",
     "dbg",
     "exec",
@@ -24,8 +25,9 @@ default = [
     "disasm",
     "remark",
 ]
-# Everything, including link-time optimization, which needs libLTO.
-full = ["default", "lto"]
+# Everything. `lto` needs libLTO. `lld-embed` needs a C++ compiler, and the
+# headers and libraries of LLD.
+full = ["default", "lto", "lld-embed"]
 ir = ["dep:llvr-ir"]
 bit = ["dep:llvr-bit"]
 ana = ["dep:llvr-ana"]
@@ -36,6 +38,8 @@ obj = ["dep:llvr-obj"]
 dbg = ["dep:llvr-dbg"]
 exec = ["dep:llvr-exec"]
 orc = ["dep:llvr-orc"]
+lld = ["dep:llvr-lld"]
+lld-embed = ["lld", "llvr-lld/embed"]
 lto = ["dep:llvr-lto"]
 disasm = ["dep:llvr-disasm"]
 remark = ["dep:llvr-remark"]
@@ -50,6 +54,7 @@ llvr-disasm = { workspace = true, optional = true }
 llvr-exec = { workspace = true, optional = true }
 llvr-ir = { workspace = true, optional = true }
 llvr-link = { workspace = true, optional = true }
+llvr-lld = { workspace = true, optional = true }
 llvr-lto = { workspace = true, optional = true }
 llvr-obj = { workspace = true, optional = true }
 llvr-orc = { workspace = true, optional = true }

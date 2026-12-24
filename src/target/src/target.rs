@@ -1,12 +1,15 @@
 //! Registered targets.
 
-use std::fmt;
-use std::sync::{Mutex, Once, OnceLock, PoisonError};
+use std::{
+    fmt,
+    sync::{Mutex, Once, OnceLock, PoisonError},
+};
 
-use llvm_sys::target::*;
-use llvm_sys::target_machine::*;
-use llvr_core::raw::{ctext, fail, with_cstr};
-use llvr_core::{Error, Message, Result};
+use llvm_sys::{target::*, target_machine::*};
+use llvr_core::{
+    Error, Message, Result,
+    raw::{ctext, fail, with_cstr},
+};
 
 /// A registered target.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

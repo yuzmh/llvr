@@ -1,21 +1,21 @@
 //! Values, uses and constants.
 
-use std::ffi::c_uint;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{ffi::c_uint, fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::block::Block;
-use crate::ctx::Context;
-use crate::error::{Message, text};
-use crate::fix::LLVMGetRawDataValues;
-use crate::func::Function;
-use crate::global::Global;
-use crate::inst::Instruction;
-use crate::kind::{AsmDialect, GepFlags, Opcode, ValueKind};
-use crate::ty::Type;
+use crate::{
+    block::Block,
+    builder::{expect_cast, is_cast},
+    ctx::Context,
+    error::{Message, text},
+    fix::LLVMGetRawDataValues,
+    func::Function,
+    global::Global,
+    inst::Instruction,
+    kind::{AsmDialect, GepFlags, Opcode, ValueKind},
+    ty::Type,
+};
 
 /// A value: a constant, global, parameter, block or instruction.
 ///
@@ -214,11 +214,16 @@ impl<'m> Value<'m> {
     ///
     /// Release builds of LLVM do not check this, and violating it leaves use
     /// lists that dangle once the other owner is dropped.
+    ///
+    /// # Safety
+    ///
+    /// The module must be valid, and the function valid or null.
     #[doc(hidden)]
-    pub fn usable_in(self, func: LLVMValueRef, module: LLVMModuleRef) -> bool {
+    pub unsafe fn usable_in(self, func: LLVMValueRef, module: LLVMModuleRef) -> bool {
         use ValueKind::*;
 
-        // SAFETY: each accessor matches the kind of the value.
+        // SAFETY: each accessor matches the kind of the value, and the caller
+        // guarantees the rest.
         unsafe {
             match self.kind() {
                 Instruction => {
@@ -250,6 +255,35 @@ impl<'m> Value<'m> {
     pub fn ty(self) -> Type<'m> {
         // SAFETY: the value is valid.
         unsafe { Type::from_raw(LLVMTypeOf(self.raw)) }
+    }
+
+    /// Selects the operation that casts the value to a type.
+    ///
+    /// The flags tell whether the value and the result are signed. There is
+    /// none for types without a cast, and `BitCast` for equal types.
+    #[track_caller]
+    pub fn cast_op(self, signed: bool, ty: Type<'m>, to_signed: bool) -> Option<Opcode> {
+        let from = self.ty();
+        let simple = |ty: Type<'_>| ty.is_int() || ty.is_float() || ty.is_ptr();
+        ty.expect_ctx(self.raw_ctx());
+
+        let lanes = |ty: Type<'_>| ty.is_vector().then(|| (ty.kind(), ty.len()));
+        let (a, b) = (from.scalar(), ty.scalar());
+
+        if lanes(from) != lanes(ty)
+            || !simple(a)
+            || !simple(b)
+            || (a.is_ptr() && b.is_float())
+            || (a.is_float() && b.is_ptr())
+        {
+            return is_cast(Opcode::BitCast, from, ty).then_some(Opcode::BitCast);
+        }
+
+        // SAFETY: LLVM casts between these types, lane by lane.
+        let op =
+            unsafe { LLVMGetCastOpcode(self.raw, signed as _, ty.as_raw(), to_signed as _).into() };
+
+        is_cast(op, from, ty).then_some(op)
     }
 
     /// Returns the raw context that owns the value.
@@ -658,7 +692,7 @@ macro_rules! const_cast {
             #[track_caller]
             pub fn $name(self, ty: Type<'m>) -> Value<'m> {
                 self.expect_const(ty.raw_ctx());
-                crate::builder::expect_cast($op, self.ty(), ty);
+                expect_cast($op, self.ty(), ty);
 
                 // SAFETY: the cast is valid.
                 unsafe { Self::from_raw($f(self.raw, ty.as_raw())) }

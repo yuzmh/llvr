@@ -2,10 +2,10 @@
 
 use llvr_ana::Verify;
 use llvr_core::{Builder, Context, DbgKind, FlagBehavior, MetadataKind, Module};
-use llvr_dbg::DiBuilder;
 use llvr_dbg::{
-    Bits, Checksum, DebugNode, Decl, DiFlags, Encoding, GlobalVar, Lang, MacroKind, Place,
-    Subprogram, TypeOpts, Unit, location, set_subprogram, strip, subprogram, version, version_of,
+    Bits, Checksum, DebugNode, Decl, DiBuilder, DiFlags, Encoding, GlobalVar, Lang, MacroKind,
+    Place, Subprogram, TypeOpts, Unit, location, set_subprogram, strip, subprogram, version,
+    version_of,
 };
 
 const STRUCTURE: u32 = 0x13;

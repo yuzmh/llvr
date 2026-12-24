@@ -1,7 +1,6 @@
 //! Remarks.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
 use llvm_sys::remarks::*;
 use llvr_core::raw::text;

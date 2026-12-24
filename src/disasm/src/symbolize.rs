@@ -1,7 +1,9 @@
 //! Names for the operands and addresses of instructions.
 
-use std::ffi::{CString, c_char, c_int, c_void};
-use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::{
+    ffi::{CString, c_char, c_int, c_void},
+    panic::{AssertUnwindSafe, catch_unwind, resume_unwind},
+};
 
 use llvm_sys::disassembler::*;
 

@@ -1,16 +1,16 @@
 //! Basic blocks.
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::ctx::Context;
-use crate::error::{ctext, with_cstr};
-use crate::func::Function;
-use crate::inst::{Instruction, Instructions};
-use crate::val::Value;
+use crate::{
+    ctx::Context,
+    error::{ctext, with_cstr},
+    func::Function,
+    inst::{Instruction, Instructions},
+    val::Value,
+};
 
 /// A basic block.
 #[repr(transparent)]

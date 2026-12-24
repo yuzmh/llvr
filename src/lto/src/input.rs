@@ -1,18 +1,19 @@
 //! Bitcode files as a linker sees them.
 
-use std::ffi::CString;
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
+use std::{ffi::CString, fmt, marker::PhantomData, mem::ManuallyDrop};
 
 use llvm_sys::lto::*;
-use llvr_core::Result;
-use llvr_core::raw::{ctext, text, with_cstr};
+use llvr_core::{
+    Result,
+    raw::{ctext, text, with_cstr},
+};
 use llvr_target::Target;
 
-use crate::CodeGen;
-use crate::fix::lto_module_get_symbol_attribute;
-use crate::lock::{checked, created, locked, owned};
+use crate::{
+    CodeGen,
+    fix::lto_module_get_symbol_attribute,
+    lock::{checked, created, locked, owned},
+};
 
 /// The permissions of the section that holds a symbol.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

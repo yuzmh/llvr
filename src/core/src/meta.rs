@@ -1,21 +1,19 @@
 //! Metadata.
 
-use std::ffi::c_uint;
-use std::fmt;
-use std::marker::PhantomData;
+use std::{ffi::c_uint, fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::debuginfo::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, debuginfo::*, prelude::*};
 
-use crate::ctx::Context;
-use crate::error::text;
-use crate::func::Function;
-use crate::global::Global;
-use crate::inst::Instruction;
-use crate::kind::{FlagBehavior, ValueKind};
-use crate::module::Module;
-use crate::val::Value;
+use crate::{
+    ctx::Context,
+    error::text,
+    func::Function,
+    global::Global,
+    inst::Instruction,
+    kind::{FlagBehavior, ValueKind},
+    module::Module,
+    val::Value,
+};
 
 mirror! {
     /// The kind of a metadata object.

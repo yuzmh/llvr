@@ -2,10 +2,11 @@
 
 use std::ffi::{c_char, c_int, c_uint, c_void};
 
-use llvm_sys::core::LLVMCreateMessage;
-use llvm_sys::execution_engine::*;
-use llvr_core::Result;
-use llvr_core::raw::{ctext, with_cstr};
+use llvm_sys::{core::LLVMCreateMessage, execution_engine::*};
+use llvr_core::{
+    Result,
+    raw::{ctext, with_cstr},
+};
 
 /// Allocates the sections of compiled code.
 ///

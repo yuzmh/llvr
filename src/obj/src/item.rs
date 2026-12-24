@@ -1,7 +1,6 @@
 //! Sections, symbols and relocations.
 
-use std::ffi::c_char;
-use std::fmt;
+use std::{ffi::c_char, fmt};
 
 use llvm_sys::object::*;
 

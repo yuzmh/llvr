@@ -2,8 +2,7 @@
 
 use llvm_sys::ir_reader::LLVMParseIRInContext2;
 pub use llvr_core::Buffer;
-use llvr_core::raw::fail;
-use llvr_core::{Context, Module, Result};
+use llvr_core::{Context, Module, Result, raw::fail};
 
 /// Parses textual IR into a [`Module`].
 ///

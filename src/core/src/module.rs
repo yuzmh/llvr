@@ -1,19 +1,18 @@
 //! Modules.
 
-use std::fmt;
-use std::marker::PhantomData;
-use std::path::Path;
+use std::{fmt, marker::PhantomData, path::Path};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::ctx::Context;
-use crate::error::{Message, Result, ctext, fail, text, with_cstr};
-use crate::func::{Function, Functions};
-use crate::global::{Alias, Aliases, Global, Globals, IFunc, IFuncs, expect_module};
-use crate::kind::TypeKind;
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    ctx::Context,
+    error::{Message, Result, ctext, fail, text, with_cstr},
+    func::{Function, Functions},
+    global::{Alias, Aliases, Global, Globals, IFunc, IFuncs, expect_module},
+    kind::TypeKind,
+    ty::Type,
+    val::Value,
+};
 
 /// A unit of IR: functions, global variables and metadata.
 ///

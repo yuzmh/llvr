@@ -97,6 +97,7 @@ dependencies = [
  "llvr-exec",
  "llvr-ir",
  "llvr-link",
+ "llvr-lld",
  "llvr-lto",
  "llvr-obj",
  "llvr-orc",
@@ -174,6 +175,17 @@ dependencies = [
  "llvm-sys",
  "llvr-core",
  "llvr-ir",
+]
+
+[[package]]
+name = "llvr-lld"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "llvm-sys",
+ "llvr-core",
+ "llvr-ir",
+ "llvr-target",
 ]
 
 [[package]]

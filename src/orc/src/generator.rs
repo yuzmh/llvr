@@ -1,18 +1,19 @@
 //! Generators, which define missing symbols on demand.
 
-use std::ffi::{c_int, c_void};
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
+use std::{
+    ffi::{c_int, c_void},
+    fmt,
+    marker::PhantomData,
+    mem::ManuallyDrop,
+};
 
-use llvm_sys::error::LLVMErrorRef;
-use llvm_sys::orc2::lljit::*;
-use llvm_sys::orc2::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Error, Result};
+use llvm_sys::{
+    error::LLVMErrorRef,
+    orc2::{lljit::*, *},
+};
+use llvr_core::{Error, Result, raw::with_cstr};
 
-use crate::jit::State;
-use crate::{Dylib, LLJIT, LookupKind, Name};
+use crate::{Dylib, LLJIT, LookupKind, Name, jit::State};
 
 /// Defines symbols that a library lacks when they are looked up.
 pub struct Generator<'j> {

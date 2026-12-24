@@ -2,14 +2,15 @@
 
 use std::ffi::c_int;
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{core::*, prelude::*};
 
-use crate::error::{ctext, with_cstr};
-use crate::func::Function;
-use crate::kind::{DllStorage, Linkage, ThreadLocal, UnnamedAddr, ValueKind, Visibility};
-use crate::ty::Type;
-use crate::val::Value;
+use crate::{
+    error::{ctext, with_cstr},
+    func::Function,
+    kind::{DllStorage, Linkage, ThreadLocal, UnnamedAddr, ValueKind, Visibility},
+    ty::Type,
+    val::Value,
+};
 
 refine! {
     /// A global variable.
@@ -44,8 +45,10 @@ list! {
 /// Asserts that a value is a constant that may be used by a module.
 #[track_caller]
 pub fn expect_module(v: Value<'_>, module: LLVMModuleRef) {
+    // SAFETY: callers pass the module of a valid handle.
+    let usable = unsafe { v.usable_in(std::ptr::null_mut(), module) };
     assert!(
-        v.is_const() && v.usable_in(std::ptr::null_mut(), module),
+        v.is_const() && usable,
         "`{v}` is not a constant of this module"
     );
 }

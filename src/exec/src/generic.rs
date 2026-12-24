@@ -1,7 +1,6 @@
 //! Arguments and results of interpreted calls.
 
-use std::ffi::c_void;
-use std::fmt;
+use std::{ffi::c_void, fmt};
 
 use llvm_sys::execution_engine::*;
 use llvr_core::{Type, TypeKind};

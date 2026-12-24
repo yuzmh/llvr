@@ -3,13 +3,14 @@
 //! They only run code generation passes. Optimization uses
 //! [`Pipeline::run`](crate::Pipeline::run).
 
-use std::fmt;
-use std::marker::PhantomData;
+use std::{fmt, marker::PhantomData};
 
-use llvm_sys::core::*;
-use llvm_sys::prelude::*;
-use llvm_sys::target::{LLVMAddTargetLibraryInfo, LLVMTargetLibraryInfoRef};
-use llvm_sys::target_machine::LLVMAddAnalysisPasses;
+use llvm_sys::{
+    core::*,
+    prelude::*,
+    target::{LLVMAddTargetLibraryInfo, LLVMTargetLibraryInfoRef},
+    target_machine::LLVMAddAnalysisPasses,
+};
 use llvr_core::{Module, Result};
 use llvr_target::TargetMachine;
 

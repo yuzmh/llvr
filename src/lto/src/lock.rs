@@ -1,11 +1,12 @@
 //! Serialized calls of libLTO, which reads and writes global state.
 
-use std::ffi::{CString, c_char, c_int};
-use std::sync::{Mutex, PoisonError};
+use std::{
+    ffi::{CString, c_char, c_int},
+    sync::{Mutex, PoisonError},
+};
 
 use llvm_sys::lto::{lto_bool_t, lto_get_error_message};
-use llvr_core::raw::ctext;
-use llvr_core::{Error, Result};
+use llvr_core::{Error, Result, raw::ctext};
 
 static LOCK: Mutex<()> = Mutex::new(());
 

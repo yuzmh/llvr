@@ -1,11 +1,9 @@
 //! Functions that are compiled by their first call.
 
-use std::fmt;
-use std::sync::PoisonError;
+use std::{fmt, sync::PoisonError};
 
 use llvm_sys::orc2::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Error, Result};
+use llvr_core::{Error, Result, raw::with_cstr};
 
 use crate::{Dylib, LLJIT, Name, SymbolFlags, Unit};
 

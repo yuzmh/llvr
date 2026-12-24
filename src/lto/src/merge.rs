@@ -1,15 +1,21 @@
 //! Merging of modules.
 
-use std::ffi::{c_char, c_void};
-use std::fmt;
+use std::{
+    ffi::{c_char, c_void},
+    fmt,
+};
 
 use llvm_sys::lto::*;
-use llvr_core::raw::{ctext, with_cstr};
-use llvr_core::{Result, Severity};
+use llvr_core::{
+    Result, Severity,
+    raw::{ctext, with_cstr},
+};
 use llvr_target::Target;
 
-use crate::lock::{checked, created, locked, owned, with_strs};
-use crate::{LtoModule, PicModel};
+use crate::{
+    LtoModule, PicModel,
+    lock::{checked, created, locked, owned, with_strs},
+};
 
 type Handler = dyn FnMut(Severity, &str);
 

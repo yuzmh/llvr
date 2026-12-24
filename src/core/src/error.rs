@@ -1,14 +1,18 @@
 //! Errors and LLVM-owned strings.
 
-use std::ffi::{CStr, c_char};
-use std::fmt;
-use std::mem::MaybeUninit;
-use std::ops::Deref;
+use std::{
+    ffi::{CStr, c_char},
+    fmt,
+    mem::MaybeUninit,
+    ops::Deref,
+};
 
-use llvm_sys::core::{LLVMCreateMessage, LLVMDisposeMessage};
-use llvm_sys::error::{
-    LLVMConsumeError, LLVMCreateStringError, LLVMDisposeErrorMessage, LLVMErrorRef,
-    LLVMGetErrorMessage, LLVMGetErrorTypeId, LLVMGetStringErrorTypeId,
+use llvm_sys::{
+    core::{LLVMCreateMessage, LLVMDisposeMessage},
+    error::{
+        LLVMConsumeError, LLVMCreateStringError, LLVMDisposeErrorMessage, LLVMErrorRef,
+        LLVMGetErrorMessage, LLVMGetErrorTypeId, LLVMGetStringErrorTypeId,
+    },
 };
 
 /// The result of a fallible LLVM operation.

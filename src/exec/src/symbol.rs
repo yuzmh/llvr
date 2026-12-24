@@ -1,8 +1,6 @@
 //! Typed addresses of compiled code.
 
-use std::fmt;
-use std::marker::PhantomData;
-use std::ops::Deref;
+use std::{fmt, marker::PhantomData, ops::Deref};
 
 use llvr_core::{Error, Result};
 

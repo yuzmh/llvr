@@ -2,13 +2,11 @@
 
 use std::ffi::c_uint;
 
-use llvm_sys::debuginfo::*;
-use llvm_sys::prelude::*;
+use llvm_sys::{debuginfo::*, prelude::*};
 use llvr_core::{Metadata, MetadataKind, TempMetadata, Value};
 
 use super::DiBuilder;
-use crate::fix::LLVMDIBuilderCreateDynamicArrayType;
-use crate::{Bits, Decl, DiFlags, Encoding, node};
+use crate::{Bits, Decl, DiFlags, Encoding, fix::LLVMDIBuilderCreateDynamicArrayType, node};
 
 /// Arguments that every type shares.
 impl<'m> DiBuilder<'m> {

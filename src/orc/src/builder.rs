@@ -1,13 +1,16 @@
 //! Configuration of a JIT.
 
-use std::ffi::{c_char, c_void};
-use std::fmt;
-use std::mem::ManuallyDrop;
+use std::{
+    ffi::{c_char, c_void},
+    fmt,
+    mem::ManuallyDrop,
+};
 
-use llvm_sys::orc2::lljit::*;
-use llvm_sys::orc2::*;
-use llvr_core::raw::{ctext, with_cstr};
-use llvr_core::{Error, Message, Result};
+use llvm_sys::orc2::{lljit::*, *};
+use llvr_core::{
+    Error, Message, Result,
+    raw::{ctext, with_cstr},
+};
 use llvr_target::{Target, TargetMachine};
 
 use crate::{LLJIT, Layer, Session};

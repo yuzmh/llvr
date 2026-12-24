@@ -1,8 +1,12 @@
 //! MCJIT and the interpreter, with real execution.
 
-use std::alloc::Layout;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::{
+    alloc::Layout,
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+};
 
 use llvr_core::{Context, Error, Module, Result};
 use llvr_exec::{Engine, EngineOpts, GenericValue, MemoryManager};

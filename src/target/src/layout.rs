@@ -3,8 +3,7 @@
 use std::fmt;
 
 use llvm_sys::target::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Context, Global, Message, Module, Type};
+use llvr_core::{Context, Global, Message, Module, Type, raw::with_cstr};
 
 llvr_core::mirror! {
     /// The byte order of a target.

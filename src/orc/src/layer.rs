@@ -1,12 +1,8 @@
 //! Layers that link objects.
 
-use std::ffi::c_void;
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
+use std::{ffi::c_void, fmt, marker::PhantomData, mem::ManuallyDrop};
 
-use llvm_sys::orc2::ee::*;
-use llvm_sys::orc2::*;
+use llvm_sys::orc2::{ee::*, *};
 use llvr_core::{Error, Result};
 use llvr_exec::{JitListener, MemoryManager, memory};
 

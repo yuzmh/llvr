@@ -1,21 +1,25 @@
 //! The JIT.
 
-use std::any::Any;
-use std::ffi::{c_char, c_void};
-use std::fmt;
-use std::mem::ManuallyDrop;
-use std::sync::{Mutex, PoisonError};
+use std::{
+    any::Any,
+    ffi::{c_char, c_void},
+    fmt,
+    mem::ManuallyDrop,
+    sync::{Mutex, PoisonError},
+};
 
-use llvm_sys::error::LLVMErrorRef;
-use llvm_sys::orc2::lljit::*;
-use llvm_sys::orc2::*;
-use llvm_sys::prelude::*;
-use llvr_core::raw::{ctext, with_cstr};
-use llvr_core::{Buffer, Error, Result};
+use llvm_sys::{
+    error::LLVMErrorRef,
+    orc2::{lljit::*, *},
+    prelude::*,
+};
+use llvr_core::{
+    Buffer, Error, Result,
+    raw::{ctext, with_cstr},
+};
 use llvr_exec::Symbol;
 
-use crate::lazy::Parts;
-use crate::{Dump, Dylib, LLJITBuilder, Name, Responsibility, SafeModule, Session};
+use crate::{Dump, Dylib, LLJITBuilder, Name, Responsibility, SafeModule, Session, lazy::Parts};
 
 /// A callback with the JIT that calls it.
 pub struct State<F> {

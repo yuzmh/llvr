@@ -1,14 +1,9 @@
 //! Definitions that callbacks materialize.
 
-use std::ffi::c_void;
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::ManuallyDrop;
+use std::{ffi::c_void, fmt, marker::PhantomData, mem::ManuallyDrop};
 
-use llvm_sys::orc2::lljit::*;
-use llvm_sys::orc2::*;
-use llvr_core::raw::with_cstr;
-use llvr_core::{Buffer, Error, Result};
+use llvm_sys::orc2::{lljit::*, *};
+use llvr_core::{Buffer, Error, Result, raw::with_cstr};
 
 use crate::{Dylib, LLJIT, Name, SafeModule, SymbolFlags};
 
