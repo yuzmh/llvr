@@ -1,0 +1,19 @@
+[package]
+name = "ollvm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "A complete, lightweight and idiomatic Rust interface to LLVM-C"
+license = "MIT"
+keywords = ["llvm", "compiler", "jit", "codegen"]
+categories = ["api-bindings", "compilers"]
+
+[dependencies]
+llvm-sys = { version = "231.0.6", features = ["prefer-dynamic"] }
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "allow"
