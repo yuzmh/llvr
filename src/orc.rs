@@ -188,6 +188,7 @@ impl JitBuilder {
 
         Ok(Jit {
             raw,
+            lazy: Mutex::default(),
             keep: Mutex::default(),
         })
     }
@@ -219,6 +220,8 @@ type Kept = Box<dyn Any + Send + Sync>;
 /// Dropping it releases all of the code.
 pub struct Jit {
     raw: LLVMOrcLLJITRef,
+    /// Stubs hold names of the session, so they are disposed before it.
+    lazy: Mutex<Vec<lazy::Parts>>,
     /// State of callbacks that LLVM uses until the JIT is disposed.
     keep: Mutex<Vec<Kept>>,
 }
@@ -280,6 +283,18 @@ impl Jit {
     /// Fails if a library has this name.
     pub fn add_dylib(&self, name: &str) -> Result<Dylib<'_>> {
         let raw = self.session().add_dylib(name)?;
+
+        // SAFETY: the session owns the library.
+        Ok(unsafe { Dylib::from_raw(raw, self.raw) })
+    }
+
+    /// Creates a library without the symbols that the platform adds to others.
+    ///
+    /// # Errors
+    ///
+    /// Fails if a library has this name.
+    pub fn add_bare_dylib(&self, name: &str) -> Result<Dylib<'_>> {
+        let raw = self.session().add_bare_dylib(name)?;
 
         // SAFETY: the session owns the library.
         Ok(unsafe { Dylib::from_raw(raw, self.raw) })
@@ -490,21 +505,37 @@ impl Jit {
     pub fn close(self) -> Result<()> {
         let mut this = ManuallyDrop::new(self);
 
-        // SAFETY: the JIT is owned, and `this` is not dropped. The callbacks are
-        // released after it.
+        // SAFETY: the JIT is owned, and neither it nor its fields are used again.
+        // The callbacks are released after it.
         unsafe {
-            let out = Error::check(LLVMOrcDisposeLLJIT(this.raw));
+            let out = Error::check(this.dispose());
+            std::ptr::drop_in_place(&mut this.lazy);
             std::ptr::drop_in_place(&mut this.keep);
 
             out
         }
     }
+
+    /// Disposes the stubs and then the JIT.
+    ///
+    /// # Safety
+    ///
+    /// The JIT must not be used again.
+    unsafe fn dispose(&mut self) -> LLVMErrorRef {
+        self.lazy
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+
+        // SAFETY: the JIT is owned.
+        unsafe { LLVMOrcDisposeLLJIT(self.raw) }
+    }
 }
 
 impl Drop for Jit {
     fn drop(&mut self) {
-        // SAFETY: the JIT is owned. The callbacks are dropped after this.
-        unsafe { Error::discard(LLVMOrcDisposeLLJIT(self.raw)) }
+        // SAFETY: the JIT is not used again. The callbacks are dropped after this.
+        unsafe { Error::discard(self.dispose()) }
     }
 }
 

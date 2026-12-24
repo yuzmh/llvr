@@ -198,3 +198,13 @@ mod misuse {
         Builder::new(&module).unreachable();
     }
 }
+
+#[test]
+fn parses_inline_text() {
+    let ctx = Context::new();
+    let module = ollvm::llvm!(&ctx, "define void @f() {\n  ret void\n}").unwrap();
+    assert!(module.func("f").is_some());
+
+    let error = ollvm::llvm!(&ctx, "define nonsense").unwrap_err();
+    assert!(error.message().contains(file!()), "{error}");
+}

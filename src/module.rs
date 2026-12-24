@@ -31,6 +31,40 @@ pub struct Module<'c> {
     life: PhantomData<&'c Context>,
 }
 
+/// Parses textual IR into a [`Module`].
+///
+/// It takes a context and a string, and names the module after the place of the
+/// call, which errors therefore mention. Nothing is checked at compile time.
+///
+/// ```
+/// let ctx = ollvm::Context::new();
+/// let module = ollvm::llvm!(
+///     &ctx,
+///     r#"
+///     define i32 @add(i32 %x, i32 %y) {
+///       %z = add i32 %x, %y
+///       ret i32 %z
+///     }
+///     "#
+/// )?;
+///
+/// assert!(module.func("add").is_some());
+/// # Ok::<_, ollvm::Error>(())
+/// ```
+///
+/// # Errors
+///
+/// Fails with LLVM's diagnostic if the text is invalid.
+#[macro_export]
+macro_rules! llvm {
+    ($ctx:expr, $text:expr $(,)?) => {
+        $crate::Module::parse(
+            $ctx,
+            &$crate::Buffer::new($text, concat!(file!(), ":", line!())),
+        )
+    };
+}
+
 impl<'c> Module<'c> {
     /// Creates an empty module.
     pub fn new(ctx: &'c Context, name: &str) -> Self {

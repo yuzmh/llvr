@@ -96,8 +96,17 @@ fn tracks_code() {
     unsafe { all.remove() }.unwrap();
     assert!(jit.lookup("one").is_err());
 
+    // The library replaces its default tracker, and dropping one keeps the code.
     jit.main().add_module(constant("one", 3)).unwrap();
+    drop(jit.main().default_tracker());
+    drop(jit.main().default_tracker());
     assert_eq!(call(&jit, "one"), 3);
+
+    jit.main()
+        .default_tracker()
+        .add_module(constant("two", 4))
+        .unwrap();
+    assert_eq!(call(&jit, "one") + call(&jit, "two"), 7);
 
     // SAFETY: as above.
     unsafe { jit.main().clear() }.unwrap();
@@ -508,4 +517,39 @@ fn shares_a_context() {
         .add_module(SafeModule::copy(&module).unwrap())
         .unwrap();
     assert_eq!(call(&jit, "g"), 5);
+}
+
+#[test]
+fn links_without_transforming() {
+    let mut jit = Jit::new().unwrap();
+    jit.on_object(|_| Err(Error::new("transformed")));
+    let lib = jit.add_bare_dylib("bare").unwrap();
+    assert!(jit.add_bare_dylib("bare").is_err());
+
+    let tracker = lib.tracker();
+    lib.link_object(object("define i32 @one() {\n  ret i32 1\n}\n"))
+        .unwrap();
+    tracker
+        .link_object(object("define i32 @two() {\n  ret i32 2\n}\n"))
+        .unwrap();
+    lib.add_object(object("define i32 @three() {\n  ret i32 3\n}\n"))
+        .unwrap();
+
+    // SAFETY: the types are those of the functions.
+    unsafe {
+        assert_eq!(lib.get::<Nullary>("one").unwrap()(), 1);
+        assert_eq!(lib.get::<Nullary>("two").unwrap()(), 2);
+        assert!(lib.get::<Nullary>("three").is_err());
+        tracker.remove().unwrap();
+    }
+
+    assert!(lib.lookup("two").is_err());
+}
+
+#[test]
+#[should_panic(expected = "cannot be transferred")]
+fn keeps_the_default_tracker() {
+    let jit = Jit::new().unwrap();
+    let to = jit.main().tracker();
+    jit.main().default_tracker().transfer(&to);
 }

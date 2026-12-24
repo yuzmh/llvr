@@ -349,10 +349,7 @@ impl<'j> Session<'j> {
     }
 
     pub(super) fn add_dylib(self, name: &str) -> Result<LLVMOrcJITDylibRef> {
-        if self.dylib(name).is_some() {
-            return Err(Error::new(format!("a library is named `{name}`")));
-        }
-
+        self.expect_unused(name)?;
         let mut raw = std::ptr::null_mut();
 
         // SAFETY: LLVM sets the result on success.
@@ -361,6 +358,25 @@ impl<'j> Session<'j> {
         })?;
 
         Ok(raw)
+    }
+}
+
+impl Session<'_> {
+    pub(super) fn add_bare_dylib(self, name: &str) -> Result<LLVMOrcJITDylibRef> {
+        self.expect_unused(name)?;
+
+        // SAFETY: no library has the name, as LLVM requires.
+        Ok(with_cstr(name, |p| unsafe {
+            LLVMOrcExecutionSessionCreateBareJITDylib(self.raw, p)
+        }))
+    }
+
+    fn expect_unused(self, name: &str) -> Result<()> {
+        if self.dylib(name).is_some() {
+            return Err(Error::new(format!("a library is named `{name}`")));
+        }
+
+        Ok(())
     }
 }
 
@@ -487,6 +503,24 @@ impl<'j> Dylib<'j> {
         }
     }
 
+    /// Adds an object file that [`Jit::on_object`] does not see.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Dylib::add_object`] does.
+    pub fn link_object(self, obj: Buffer) -> Result<()> {
+        // SAFETY: the JIT owns the layer, which takes ownership of the buffer even
+        // if it fails.
+        unsafe {
+            let layer = LLVMOrcLLJITGetObjLinkingLayer(self.jit);
+            Error::check(LLVMOrcObjectLayerAddObjectFile(
+                layer,
+                self.raw,
+                obj.into_raw(),
+            ))
+        }
+    }
+
     /// Defines the symbols of a unit.
     ///
     /// # Errors
@@ -518,22 +552,26 @@ impl<'j> Dylib<'j> {
         // SAFETY: the library is valid, and the result is retained.
         let raw = unsafe { LLVMOrcJITDylibCreateResourceTracker(self.raw) };
 
-        Tracker { raw, lib: self }
+        Tracker {
+            raw: Some(raw),
+            lib: self,
+        }
     }
 
     /// Returns the tracker of code that was added without one.
     pub fn default_tracker(self) -> Tracker<'j> {
-        // SAFETY: the library is valid, and the result is retained.
-        let raw = unsafe { LLVMOrcJITDylibGetDefaultResourceTracker(self.raw) };
-
-        Tracker { raw, lib: self }
+        Tracker {
+            raw: None,
+            lib: self,
+        }
     }
 
     /// Removes all code.
     ///
     /// # Safety
     ///
-    /// The code must not be running, and no symbol from it may be used again.
+    /// The code must not be running, and no symbol from it may be used again. No
+    /// other thread may use a tracker of the library during the call.
     ///
     /// # Errors
     ///
@@ -596,14 +634,23 @@ impl fmt::Debug for Dylib<'_> {
 ///
 /// Dropping it keeps the code: only [`Tracker::remove`] releases it.
 pub struct Tracker<'j> {
-    raw: LLVMOrcResourceTrackerRef,
+    /// A retained tracker, or `None` for the default of the library.
+    ///
+    /// LLVM documents that it retains the default tracker for the caller, but it
+    /// does not, and LLVM-C cannot do so. It is looked up for each use instead.
+    raw: Option<LLVMOrcResourceTrackerRef>,
     lib: Dylib<'j>,
 }
 
 impl Tracker<'_> {
     /// Returns the raw tracker.
+    ///
+    /// The one of a default tracker is only valid until the library is cleared or
+    /// its default tracker is removed. It must not be released.
     pub fn as_raw(&self) -> LLVMOrcResourceTrackerRef {
+        // SAFETY: the library is valid.
         self.raw
+            .unwrap_or_else(|| unsafe { LLVMOrcJITDylibGetDefaultResourceTracker(self.lib.raw) })
     }
 
     /// Adds a module, as [`Dylib::add_module`] does.
@@ -616,7 +663,7 @@ impl Tracker<'_> {
         unsafe {
             Error::check(LLVMOrcLLJITAddLLVMIRModuleWithRT(
                 self.lib.jit,
-                self.raw,
+                self.as_raw(),
                 module.into_raw(),
             ))
         }
@@ -632,48 +679,78 @@ impl Tracker<'_> {
         unsafe {
             Error::check(LLVMOrcLLJITAddObjectFileWithRT(
                 self.lib.jit,
-                self.raw,
+                self.as_raw(),
+                obj.into_raw(),
+            ))
+        }
+    }
+
+    /// Adds an object file, as [`Dylib::link_object`] does.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`Dylib::add_object`] does.
+    pub fn link_object(&self, obj: Buffer) -> Result<()> {
+        // SAFETY: as for the library.
+        unsafe {
+            let layer = LLVMOrcLLJITGetObjLinkingLayer(self.lib.jit);
+            Error::check(LLVMOrcObjectLayerAddObjectFileWithRT(
+                layer,
+                self.as_raw(),
                 obj.into_raw(),
             ))
         }
     }
 
     /// Moves all of the code to another tracker of the same library.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the trackers belong to different libraries, or if this is the
+    /// default tracker. LLVM would leave the library without a working one, and
+    /// lookups of code that is added later would never finish.
     #[track_caller]
     pub fn transfer(self, to: &Tracker<'_>) {
         assert!(
             self.lib.raw == to.lib.raw,
             "the trackers belong to different libraries"
         );
+        assert!(
+            self.raw.is_some(),
+            "the default tracker cannot be transferred"
+        );
 
         // SAFETY: both trackers are valid and belong to one library.
-        unsafe { LLVMOrcResourceTrackerTransferTo(self.raw, to.raw) }
+        unsafe { LLVMOrcResourceTrackerTransferTo(self.as_raw(), to.as_raw()) }
     }
 
     /// Removes the code.
     ///
     /// # Safety
     ///
-    /// The code must not be running, and no symbol from it may be used again.
+    /// The code must not be running, and no symbol from it may be used again. No
+    /// other thread may use the same tracker during the call.
     ///
     /// # Errors
     ///
     /// Fails if a part of the code cannot be released.
     pub unsafe fn remove(self) -> Result<()> {
         // SAFETY: guaranteed by the caller.
-        unsafe { Error::check(LLVMOrcResourceTrackerRemove(self.raw)) }
+        unsafe { Error::check(LLVMOrcResourceTrackerRemove(self.as_raw())) }
     }
 }
 
 impl Drop for Tracker<'_> {
     fn drop(&mut self) {
-        // SAFETY: the reference is owned.
-        unsafe { LLVMOrcReleaseResourceTracker(self.raw) }
+        if let Some(raw) = self.raw {
+            // SAFETY: the reference is owned.
+            unsafe { LLVMOrcReleaseResourceTracker(raw) }
+        }
     }
 }
 
 impl fmt::Debug for Tracker<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Tracker({:p})", self.raw)
+        write!(f, "Tracker({:p})", self.as_raw())
     }
 }

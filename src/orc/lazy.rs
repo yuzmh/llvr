@@ -1,14 +1,15 @@
 //! Functions that are compiled by their first call.
 
 use std::fmt;
+use std::sync::PoisonError;
 
 use llvm_sys::orc2::*;
 
 use super::{Dylib, Jit, Name, SymbolFlags, Unit};
 use crate::err::{Error, Result, with_cstr};
 
-/// Owns the trampolines and stubs. The JIT keeps it until it is disposed.
-struct Parts {
+/// Owns the trampolines and stubs. The JIT keeps it until its code is unused.
+pub struct Parts {
     calls: LLVMOrcLazyCallThroughManagerRef,
     stubs: LLVMOrcIndirectStubsManagerRef,
 }
@@ -20,7 +21,7 @@ unsafe impl Sync for Parts {}
 
 impl Drop for Parts {
     fn drop(&mut self) {
-        // SAFETY: both managers are owned, and the code that uses them is gone.
+        // SAFETY: both managers are owned, and no code that uses them runs.
         unsafe {
             LLVMOrcDisposeIndirectStubsManager(self.stubs);
             LLVMOrcDisposeLazyCallThroughManager(self.calls);
@@ -62,7 +63,10 @@ impl<'j> Lazy<'j> {
             Ok(LLVMOrcCreateLocalIndirectStubsManager(p))
         })?;
 
-        jit.keep(Parts { calls, stubs });
+        jit.lazy
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(Parts { calls, stubs });
 
         Ok(Self { jit, calls, stubs })
     }
