@@ -59,6 +59,8 @@ mod inst;
 pub mod intrinsic;
 mod layout;
 pub mod legacy;
+#[cfg(feature = "lto")]
+pub mod lto;
 mod md;
 mod module;
 pub mod object;

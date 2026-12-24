@@ -5,6 +5,8 @@
 
 use std::ffi::{c_char, c_uint};
 
+#[cfg(feature = "lto")]
+use llvm_sys::lto::{lto_module_t, thinlto_code_gen_t};
 use llvm_sys::prelude::*;
 
 unsafe extern "C" {
@@ -64,4 +66,22 @@ unsafe extern "C" {
         Location: LLVMMetadataRef,
         InsertAtEnd: LLVMBasicBlockRef,
     ) -> LLVMDbgRecordRef;
+}
+
+/// An object that ThinLTO returns.
+#[cfg(feature = "lto")]
+#[repr(C)]
+#[allow(non_snake_case)]
+pub struct LTOObjectBuffer {
+    pub Buffer: *const c_char,
+    pub Size: usize,
+}
+
+#[cfg(feature = "lto")]
+unsafe extern "C" {
+    /// `llvm-sys` returns a Rust enum, but the result combines its masks.
+    pub fn lto_module_get_symbol_attribute(module: lto_module_t, index: c_uint) -> c_uint;
+
+    /// `llvm-sys` returns a structure with private fields.
+    pub fn thinlto_module_get_object(cg: thinlto_code_gen_t, index: c_uint) -> LTOObjectBuffer;
 }
