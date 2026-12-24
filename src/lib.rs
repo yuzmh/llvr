@@ -50,6 +50,7 @@ mod ctx;
 pub mod di;
 mod diag;
 pub mod disasm;
+pub mod engine;
 mod err;
 mod fix;
 mod func;
@@ -61,10 +62,12 @@ pub mod legacy;
 mod md;
 mod module;
 pub mod object;
+pub mod orc;
 mod pass;
 mod record;
 pub mod remark;
 pub mod rt;
+mod symbol;
 mod target;
 mod ty;
 
@@ -94,6 +97,7 @@ pub use module::Module;
 pub use object::Binary;
 pub use pass::{Level, PassOpts, Pipeline};
 pub use record::{Record, Records};
+pub use symbol::Symbol;
 pub use target::{
     CodeGenLevel, CodeModel, FileType, GlobalIselAbort, Machine, MachineOpts, Reloc, Target,
 };

@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::path::Path;
-use std::sync::Once;
+use std::sync::{Mutex, Once, OnceLock, PoisonError};
 
 use llvm_sys::core::LLVMDisposeMessage;
 use llvm_sys::target::*;
@@ -70,20 +70,59 @@ unsafe impl Send for Target {}
 // SAFETY: as above.
 unsafe impl Sync for Target {}
 
+include!(concat!(env!("OUT_DIR"), "/targets.rs"));
+
+/// Serializes changes of the global registry.
+static REGISTRY: Mutex<()> = Mutex::new(());
+
 impl Target {
     /// Registers every target built into LLVM. Later calls do nothing.
+    ///
+    /// LLVM reads its registry without a lock, so call this before other threads
+    /// use LLVM.
     pub fn init_all() {
         static ONCE: Once = Once::new();
 
-        // SAFETY: `Once` serializes the registration.
-        ONCE.call_once(|| unsafe {
-            LLVM_InitializeAllTargetInfos();
-            LLVM_InitializeAllTargets();
-            LLVM_InitializeAllTargetMCs();
-            LLVM_InitializeAllAsmPrinters();
-            LLVM_InitializeAllAsmParsers();
-            LLVM_InitializeAllDisassemblers();
+        ONCE.call_once(|| {
+            let _lock = REGISTRY.lock().unwrap_or_else(PoisonError::into_inner);
+
+            // SAFETY: the lock serializes the registration.
+            unsafe {
+                LLVM_InitializeAllTargetInfos();
+                LLVM_InitializeAllTargets();
+                LLVM_InitializeAllTargetMCs();
+                LLVM_InitializeAllAsmPrinters();
+                LLVM_InitializeAllAsmParsers();
+                LLVM_InitializeAllDisassemblers();
+            }
         });
+    }
+
+    /// Returns the names of the targets built into LLVM, such as `X86`.
+    pub fn built() -> impl Iterator<Item = &'static str> {
+        TARGETS.iter().map(|(name, _)| *name)
+    }
+
+    /// Registers one target by a name from [`Target::built`].
+    ///
+    /// As for [`Target::init_all`], call this before other threads use LLVM.
+    ///
+    /// # Errors
+    ///
+    /// Fails if LLVM was built without the target.
+    pub fn init(name: &str) -> Result<()> {
+        let (_, funcs) = TARGETS
+            .iter()
+            .find(|(n, _)| *n == name)
+            .ok_or_else(|| Error::new(format!("LLVM was built without the target `{name}`")))?;
+        let _lock = REGISTRY.lock().unwrap_or_else(PoisonError::into_inner);
+
+        for f in *funcs {
+            // SAFETY: the lock serializes the registration, which LLVM may repeat.
+            unsafe { f() }
+        }
+
+        Ok(())
     }
 
     /// Registers the target of the host. Later calls do nothing.
@@ -92,23 +131,21 @@ impl Target {
     ///
     /// Fails if LLVM was built without the host target.
     pub fn init_native() -> Result<()> {
-        static ONCE: Once = Once::new();
-        static mut FAILED: bool = false;
+        static OK: OnceLock<bool> = OnceLock::new();
 
-        // SAFETY: `Once` serializes the registration and orders the only write
-        // of `FAILED` before every read.
-        let failed = unsafe {
-            ONCE.call_once(|| {
-                FAILED = LLVM_InitializeNativeTarget() != 0
-                    || LLVM_InitializeNativeAsmPrinter() != 0
-                    || LLVM_InitializeNativeAsmParser() != 0
-                    || LLVM_InitializeNativeDisassembler() != 0;
-            });
+        let ok = *OK.get_or_init(|| {
+            let _lock = REGISTRY.lock().unwrap_or_else(PoisonError::into_inner);
 
-            FAILED
-        };
+            // SAFETY: the lock serializes the registration.
+            unsafe {
+                LLVM_InitializeNativeTarget() == 0
+                    && LLVM_InitializeNativeAsmPrinter() == 0
+                    && LLVM_InitializeNativeAsmParser() == 0
+                    && LLVM_InitializeNativeDisassembler() == 0
+            }
+        });
 
-        if failed {
+        if !ok {
             return Err(Error::new("LLVM has no native target"));
         }
 

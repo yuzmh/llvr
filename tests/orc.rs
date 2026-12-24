@@ -1,0 +1,511 @@
+//! On-request compilation, with real execution.
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+
+use ollvm::orc::{
+    Dump, Generator, Jit, Layer, Lazy, LookupKind, MachineBuilder, Materializer, Name,
+    Responsibility, SafeModule, SymbolFlags, Unit,
+};
+use ollvm::{Buffer, Context, Error, FileType, Machine, Module, PassOpts, Result};
+
+type Nullary = extern "C" fn() -> i32;
+
+const PUBLIC: SymbolFlags = SymbolFlags::EXPORTED;
+
+fn parse(ir: &str) -> SafeModule {
+    SafeModule::new(Context::new(), |ctx| Module::parse_str(ctx, ir)).unwrap()
+}
+
+fn constant(name: &str, value: i32) -> SafeModule {
+    parse(&format!("define i32 @{name}() {{\n  ret i32 {value}\n}}\n"))
+}
+
+fn object(ir: &str) -> Buffer {
+    let ctx = Context::new();
+    let mut module = Module::parse_str(&ctx, ir).unwrap();
+
+    Machine::host()
+        .unwrap()
+        .emit(&mut module, FileType::Object)
+        .unwrap()
+}
+
+/// Calls a function that returns an integer.
+fn call(jit: &Jit, name: &str) -> i32 {
+    // SAFETY: every test function has this type and returns a constant or the
+    // result of another one.
+    let f = unsafe { jit.get::<Nullary>(name) }.unwrap();
+
+    f()
+}
+
+#[test]
+fn runs_code() {
+    let jit = Jit::new().unwrap();
+    jit.main().add_module(constant("one", 1)).unwrap();
+    jit.main()
+        .add_object(object("define i32 @two() {\n  ret i32 2\n}\n"))
+        .unwrap();
+
+    assert_eq!(call(&jit, "one"), 1);
+    assert_eq!(call(&jit, "two"), 2);
+    assert!(jit.lookup("three").unwrap_err().message().contains("three"));
+    assert!(jit.main().add_module(constant("one", 3)).is_err());
+    assert_eq!(jit.main().lookup("one"), jit.lookup("one"));
+    assert!(!jit.triple().is_empty());
+    assert!(jit.layout().starts_with('e'));
+
+    jit.close().unwrap();
+}
+
+#[test]
+fn separates_libraries() {
+    let jit = Jit::new().unwrap();
+    let lib = jit.add_dylib("lib").unwrap();
+    lib.add_module(constant("one", 1)).unwrap();
+
+    assert!(jit.add_dylib("lib").is_err());
+    assert_eq!(jit.dylib("lib"), Some(lib));
+    assert_eq!(jit.dylib("other"), None);
+    assert!(jit.lookup("one").is_err());
+
+    // SAFETY: the type is that of the function.
+    let one = unsafe { lib.get::<Nullary>("one") }.unwrap();
+    assert_eq!(one(), 1);
+}
+
+#[test]
+fn tracks_code() {
+    let jit = Jit::new().unwrap();
+    let kept = jit.main().tracker();
+    let gone = jit.main().tracker();
+    kept.add_module(constant("one", 1)).unwrap();
+    gone.add_module(constant("two", 2)).unwrap();
+    assert_eq!(call(&jit, "two"), 2);
+
+    // SAFETY: no address of the code is used again.
+    unsafe { gone.remove() }.unwrap();
+    assert!(jit.lookup("two").is_err());
+
+    let all = jit.main().default_tracker();
+    kept.transfer(&all);
+    assert_eq!(call(&jit, "one"), 1);
+
+    // SAFETY: as above.
+    unsafe { all.remove() }.unwrap();
+    assert!(jit.lookup("one").is_err());
+
+    jit.main().add_module(constant("one", 3)).unwrap();
+    assert_eq!(call(&jit, "one"), 3);
+
+    // SAFETY: as above.
+    unsafe { jit.main().clear() }.unwrap();
+    assert!(jit.lookup("one").is_err());
+}
+
+#[test]
+fn looks_up_many() {
+    let jit = Jit::new().unwrap();
+    jit.main().add_module(constant("one", 1)).unwrap();
+    let (send, recv) = mpsc::channel();
+    let one = jit.mangle("one");
+    let names = vec![
+        (one.clone(), true),
+        (one.clone(), true),
+        (jit.mangle("absent"), false),
+    ];
+
+    jit.session().lookup(
+        LookupKind::Static,
+        &[(jit.main(), false)],
+        names,
+        move |found| {
+            let found = found.unwrap();
+            let list: Vec<_> = found
+                .iter()
+                .map(|f| (f.name.to_string(), f.addr != 0, f.flags))
+                .collect();
+            send.send(list).unwrap();
+        },
+    );
+
+    let list = recv.recv().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].0, one.as_str());
+    assert!(list[0].1 && list[0].2.has(PUBLIC | SymbolFlags::CALLABLE));
+
+    jit.session().clear_names();
+    assert_eq!(jit.session().intern(one.as_str()), one);
+}
+
+extern "C" fn host() -> i32 {
+    40
+}
+
+#[test]
+fn defines_absolute_symbols() {
+    let jit = Jit::new().unwrap();
+    let addr = host as Nullary as usize as u64;
+    let unit = Unit::absolute(&jit, vec![(jit.mangle("host"), addr, PUBLIC)]);
+    jit.main().define(unit).unwrap();
+
+    let again = Unit::absolute(&jit, vec![(jit.mangle("host"), addr, PUBLIC)]);
+    assert!(jit.main().define(again).is_err());
+
+    jit.main()
+        .add_module(parse(
+            "declare i32 @host()\n\
+             define i32 @f() {\n  %x = call i32 @host()\n  %y = add i32 %x, 2\n  ret i32 %y\n}\n",
+        ))
+        .unwrap();
+    assert_eq!(call(&jit, "f"), 42);
+}
+
+#[test]
+#[should_panic(expected = "belongs to another JIT")]
+fn rejects_names_of_another_jit() {
+    let (a, b) = (Jit::new().unwrap(), Jit::new().unwrap());
+    Unit::absolute(&a, vec![(b.mangle("f"), 1, PUBLIC)]);
+}
+
+struct Weak(Arc<AtomicU32>);
+
+impl Materializer for Weak {
+    fn materialize(self: Box<Self>, resp: Responsibility<'_>) {
+        resp.fail();
+    }
+
+    fn discard(&mut self, name: &Name<'_>) {
+        assert!(name.as_str().ends_with("weak"));
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl Drop for Weak {
+    fn drop(&mut self) {
+        self.0.fetch_add(10, Ordering::Relaxed);
+    }
+}
+
+#[test]
+fn materializes_on_demand() {
+    let jit = Jit::new().unwrap();
+    let ran = Arc::new(AtomicBool::new(false));
+    let flag = ran.clone();
+    let unit = Unit::new(
+        &jit,
+        "unit",
+        vec![(jit.mangle("a"), PUBLIC), (jit.mangle("b"), PUBLIC)],
+        None,
+        move |mut resp: Responsibility<'_>| {
+            flag.store(true, Ordering::Relaxed);
+            let requested = resp.requested();
+            assert_eq!(requested.len(), 1);
+            assert_eq!(resp.symbols().len(), 2);
+            assert_eq!(resp.initializer(), None);
+
+            let mut part = resp.delegate(requested.clone()).unwrap();
+            let addr = host as Nullary as usize as u64;
+            part.resolve(&[(&requested[0], addr)]).unwrap();
+            part.emit().unwrap();
+
+            // The other symbol is left to an object.
+            // SAFETY: the object defines exactly `b`.
+            unsafe { resp.emit_object(object("define i32 @b() {\n  ret i32 7\n}\n")) };
+        },
+    );
+    jit.main().define(unit).unwrap();
+
+    assert!(!ran.load(Ordering::Relaxed));
+    assert_eq!(call(&jit, "a"), 40);
+    assert_eq!(call(&jit, "b"), 7);
+    assert!(ran.load(Ordering::Relaxed));
+}
+
+#[test]
+fn releases_materializers() {
+    let count = Arc::new(AtomicU32::new(0));
+    let jit = Jit::new().unwrap();
+    let unit = |run| {
+        let weak = vec![(jit.mangle("weak"), PUBLIC | SymbolFlags::WEAK)];
+        Unit::new(&jit, "weak", weak, None, run)
+    };
+
+    drop(unit(Weak(count.clone())));
+    assert_eq!(count.load(Ordering::Relaxed), 10);
+
+    jit.main().define(unit(Weak(count.clone()))).unwrap();
+    jit.main().add_module(constant("weak", 5)).unwrap();
+    assert_eq!(call(&jit, "weak"), 5);
+    drop(jit);
+    assert_eq!(count.load(Ordering::Relaxed), 21);
+}
+
+#[test]
+fn reports_failed_materialization() {
+    let errors = Arc::new(Mutex::new(Vec::new()));
+    let list = errors.clone();
+    let mut jit = Jit::new().unwrap();
+    jit.on_error(move |e| list.lock().unwrap().push(e));
+
+    let unit = Unit::new(
+        &jit,
+        "bad",
+        vec![(jit.mangle("bad"), PUBLIC)],
+        None,
+        |resp: Responsibility<'_>| {
+            let unit = |resp: &Responsibility<'_>| {
+                let lib = resp.dylib();
+                lib.add_module(constant("extra", 1))
+            };
+            unit(&resp).unwrap();
+        },
+    );
+    jit.main().define(unit).unwrap();
+
+    assert!(jit.lookup("bad").unwrap_err().message().contains("bad"));
+    assert_eq!(call(&jit, "extra"), 1);
+
+    jit.on_module(|_, _| Err(Error::new("no thanks")));
+    jit.main().add_module(constant("one", 1)).unwrap();
+    assert!(jit.lookup("one").is_err());
+    assert!(
+        errors
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| e.message() == "no thanks")
+    );
+}
+
+#[test]
+fn replaces_units() {
+    let mut jit = Jit::new().unwrap();
+    jit.enable_debug().unwrap();
+    let unit = Unit::new(
+        &jit,
+        "outer",
+        vec![(jit.mangle("f"), PUBLIC | SymbolFlags::CALLABLE)],
+        None,
+        // SAFETY: the module defines exactly `f`.
+        |resp: Responsibility<'_>| unsafe { resp.emit_module(constant("f", 9)) },
+    );
+    jit.main().define(unit).unwrap();
+
+    assert_eq!(call(&jit, "f"), 9);
+}
+
+#[test]
+fn generates_missing_symbols() {
+    let jit = Jit::new().unwrap();
+    let generator = Generator::new(&jit, |request| {
+        assert!(request.names.iter().all(|(_, required)| *required));
+
+        for (name, _) in &request.names {
+            let name = name.as_str();
+
+            if let Some(n) = name.strip_prefix('n').and_then(|n| n.parse().ok()) {
+                request.dylib.add_module(constant(name, n))?;
+            } else if name == "error" {
+                return Err(Error::new("refused"));
+            }
+        }
+
+        Ok(())
+    });
+    jit.main().attach(generator);
+
+    assert_eq!(call(&jit, "n12"), 12);
+    assert!(jit.lookup("other").is_err());
+    assert_eq!(jit.lookup("error").unwrap_err().message(), "refused");
+}
+
+#[test]
+fn suspends_lookups() {
+    let jit = Jit::new().unwrap();
+    let (send, recv) = mpsc::channel();
+    jit.main().attach(Generator::new(&jit, move |request| {
+        // SAFETY: the test drops the JIT last.
+        send.send(unsafe { request.suspend() }).unwrap();
+
+        Ok(())
+    }));
+
+    std::thread::scope(|s| {
+        let jit = &jit;
+        s.spawn(move || {
+            let first = recv.recv().unwrap();
+            jit.main().add_module(constant("late", 3)).unwrap();
+            first.resume(Ok(()));
+            drop(recv.recv().unwrap());
+        });
+
+        assert_eq!(call(jit, "late"), 3);
+        assert_eq!(
+            jit.lookup("never").unwrap_err().message(),
+            "the lookup was abandoned"
+        );
+    });
+}
+
+#[test]
+fn searches_the_process() {
+    let jit = Jit::new().unwrap();
+    let lib = Generator::process(&jit, |name| name.as_str() == "abs").unwrap();
+    jit.main().attach(lib);
+
+    // SAFETY: the type is that of `abs` in C.
+    let abs = unsafe { jit.get::<extern "C" fn(i32) -> i32>("abs") }.unwrap();
+    assert_eq!(abs(-4), 4);
+    assert!(jit.lookup("labs").is_err());
+    assert!(Generator::archive(&jit, "/nonexistent.a").is_err());
+
+    // SAFETY: there is nothing to load.
+    assert!(unsafe { Generator::library(&jit, "/nonexistent.so", |_| true) }.is_err());
+}
+
+#[test]
+fn compiles_lazily() {
+    let mut jit = Jit::new().unwrap();
+    let count = Arc::new(AtomicU32::new(0));
+    let seen = count.clone();
+    jit.on_module(move |module, resp| {
+        assert_eq!(resp.symbols().len(), 1);
+        seen.fetch_add(1, Ordering::Relaxed);
+
+        Ok(module)
+    });
+
+    let impls = jit.add_dylib("impls").unwrap();
+    impls.add_module(constant("slow", 8)).unwrap();
+    let lazy = Lazy::new(&jit, None).unwrap();
+    let alias = (jit.mangle("fast"), jit.mangle("slow"), PUBLIC);
+    jit.main()
+        .define(lazy.reexport(impls, vec![alias]))
+        .unwrap();
+
+    // SAFETY: the type is that of the function.
+    let fast = unsafe { jit.get::<Nullary>("fast") }.unwrap();
+    assert_eq!(count.load(Ordering::Relaxed), 0);
+    assert_eq!(fast(), 8);
+    assert_eq!(fast(), 8);
+    assert_eq!(count.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn transforms_modules_and_objects() {
+    let mut jit = Jit::new().unwrap();
+    let sizes = Arc::new(AtomicU32::new(0));
+    let sum = sizes.clone();
+    jit.on_module(|module, _| {
+        module.with(|m| {
+            m.run("default<O2>", None, &PassOpts::default())?;
+            assert!(!m.to_string().contains("alloca"));
+
+            Ok(())
+        })?;
+
+        Ok(module)
+    });
+    jit.on_object(move |obj| {
+        sum.fetch_add(obj.len() as u32, Ordering::Relaxed);
+
+        Ok(obj)
+    });
+    jit.main()
+        .add_module(parse(
+            "define i32 @f() {\n  %p = alloca i32\n  store i32 6, ptr %p\n  \
+             %x = load i32, ptr %p\n  ret i32 %x\n}\n",
+        ))
+        .unwrap();
+
+    assert_eq!(call(&jit, "f"), 6);
+    assert!(sizes.load(Ordering::Relaxed) > 0);
+}
+
+#[test]
+fn dumps_objects() {
+    let dir = std::env::temp_dir().join(format!("ollvm-orc-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.to_str().unwrap();
+
+    let mut jit = Jit::new().unwrap();
+    jit.dump_objects(path);
+    jit.main().add_module(constant("one", 1)).unwrap();
+    assert_eq!(call(&jit, "one"), 1);
+
+    let obj = object("define void @f() {\n  ret void\n}\n");
+    let len = obj.len();
+    let obj = Dump::new(path, "named").write(obj).unwrap();
+    assert_eq!(obj.len(), len);
+    assert!(dir.join("named.o").exists());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn selects_layers() {
+    fn run(jit: Result<Jit>) {
+        let jit = jit.unwrap();
+        jit.main().add_module(constant("one", 1)).unwrap();
+        assert_eq!(call(&jit, "one"), 1);
+        jit.close().unwrap();
+    }
+
+    run(Jit::builder().layer(|s, _| Layer::link(s).unwrap()).build());
+    run(Jit::builder().layer(|s, _| Layer::dyld(s, false)).build());
+    run(Jit::builder()
+        .layer(|s, triple| {
+            assert!(!triple.is_empty());
+            let mut layer = Layer::dyld(s, true);
+
+            if let Some(gdb) = ollvm::engine::JitListener::gdb() {
+                layer.listen(gdb).unwrap();
+            }
+
+            layer
+        })
+        .build());
+
+    let mut machine = MachineBuilder::host().unwrap();
+    let triple = machine.triple().to_string();
+    machine.set_triple(&triple);
+    run(Jit::builder().machine(machine).build());
+    run(Jit::builder().machine(Machine::host().unwrap()).build());
+}
+
+#[test]
+fn shares_a_context() {
+    let modules = SafeModule::group(Context::new(), |ctx| {
+        (0..4)
+            .map(|i| {
+                let ir = format!("define i32 @f{i}() {{\n  ret i32 {i}\n}}\n");
+                Module::parse_str(ctx, &ir)
+            })
+            .collect()
+    })
+    .unwrap();
+
+    let jit = Jit::new().unwrap();
+    std::thread::scope(|s| {
+        for module in modules {
+            let jit = &jit;
+            s.spawn(move || {
+                let func = module
+                    .with(|m| Ok(m.funcs().next().unwrap().name().to_owned()))
+                    .unwrap();
+                jit.main().add_module(module).unwrap();
+                assert_eq!(format!("f{}", call(jit, &func)), func);
+            });
+        }
+    });
+
+    let ctx = Context::new();
+    let module = Module::parse_str(&ctx, "define i32 @g() {\n  ret i32 5\n}\n").unwrap();
+    jit.main()
+        .add_module(SafeModule::copy(&module).unwrap())
+        .unwrap();
+    assert_eq!(call(&jit, "g"), 5);
+}

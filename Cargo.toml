@@ -11,6 +11,10 @@ categories = ["api-bindings", "compilers"]
 [dependencies]
 llvm-sys = { version = "231.0.6", features = ["prefer-dynamic"] }
 
+[features]
+# Link-time optimization, which needs libLTO.
+lto = []
+
 [lints.rust]
 missing_docs = "deny"
 unsafe_op_in_unsafe_fn = "deny"
