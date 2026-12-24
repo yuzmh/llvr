@@ -2,6 +2,7 @@
 
 use std::ffi::{CStr, c_char};
 use std::fmt;
+use std::mem::MaybeUninit;
 use std::ops::Deref;
 
 use llvm_sys::core::{LLVMCreateMessage, LLVMDisposeMessage};
@@ -178,6 +179,7 @@ pub unsafe fn fail(msg: *mut c_char) -> Error {
 ///
 /// Short strings are copied to the stack, so naming values does not allocate.
 /// An interior NUL ends the string early, as it would in C.
+#[inline]
 pub fn with_cstr<R>(text: &str, f: impl FnOnce(*const c_char) -> R) -> R {
     const INLINE: usize = 64;
 
@@ -186,8 +188,9 @@ pub fn with_cstr<R>(text: &str, f: impl FnOnce(*const c_char) -> R) -> R {
     }
 
     if text.len() < INLINE {
-        let mut buf = [0u8; INLINE];
-        buf[..text.len()].copy_from_slice(text.as_bytes());
+        let mut buf = [const { MaybeUninit::<u8>::uninit() }; INLINE];
+        buf[..text.len()].write_copy_of_slice(text.as_bytes());
+        buf[text.len()].write(0);
 
         return f(buf.as_ptr().cast());
     }

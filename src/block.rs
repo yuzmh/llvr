@@ -166,6 +166,8 @@ impl<'m> Block<'m> {
     pub unsafe fn detach(self) {
         self.expect_attached();
 
+        crate::builder::invalidate();
+
         // SAFETY: the block is attached; the caller guarantees the rest.
         unsafe { LLVMRemoveBasicBlockFromParent(self.raw) }
     }
@@ -177,6 +179,8 @@ impl<'m> Block<'m> {
     /// Nothing may refer to the block or its instructions, and no handle to
     /// them may be used afterwards.
     pub unsafe fn delete(self) {
+        crate::builder::invalidate();
+
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteBasicBlock(self.raw) }
     }

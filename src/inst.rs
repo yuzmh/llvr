@@ -87,6 +87,8 @@ impl<'m> Inst<'m> {
     pub unsafe fn detach(self) {
         let raw = self.expect(self.block().is_some());
 
+        crate::builder::invalidate();
+
         // SAFETY: the instruction is attached.
         unsafe { LLVMInstructionRemoveFromParent(raw) }
     }
@@ -101,6 +103,8 @@ impl<'m> Inst<'m> {
     pub unsafe fn erase(self) {
         let raw = self.expect(self.block().is_some());
 
+        crate::builder::invalidate();
+
         // SAFETY: the instruction is attached; the caller guarantees the rest.
         unsafe { LLVMInstructionEraseFromParent(raw) }
     }
@@ -114,6 +118,8 @@ impl<'m> Inst<'m> {
     #[track_caller]
     pub unsafe fn delete(self) {
         let raw = self.expect(self.block().is_none());
+
+        crate::builder::invalidate();
 
         // SAFETY: the instruction is detached; the caller guarantees the rest.
         unsafe { LLVMDeleteInstruction(raw) }

@@ -1,10 +1,13 @@
 //! Instruction construction.
 
+use std::cell::Cell;
 use std::fmt;
 use std::marker::PhantomData;
 
 use llvm_sys::core::*;
 use llvm_sys::prelude::*;
+
+use cache::Cache;
 
 use crate::block::Block;
 use crate::err::with_cstr;
@@ -17,8 +20,11 @@ use crate::ty::Type;
 use crate::val::Value;
 
 mod arith;
+mod cache;
 mod flow;
 mod mem;
+
+pub use cache::invalidate;
 
 /// Appends instructions to blocks of one module.
 ///
@@ -29,10 +35,15 @@ mod mem;
 ///
 /// Constant operands fold, so a result is a [`Value`] and not always an
 /// instruction. Use [`Value::as_inst`] to set flags or metadata.
+///
+/// The builder remembers operands that it has checked. Code that deletes values
+/// of the module through llvm-sys must create a new builder afterwards.
 pub struct Builder<'m> {
     raw: LLVMBuilderRef,
     func: LLVMValueRef,
     pub(crate) module: LLVMModuleRef,
+    cache: Cache,
+    sized: Cell<LLVMTypeRef>,
     life: PhantomData<Value<'m>>,
 }
 
@@ -46,6 +57,8 @@ impl<'m> Builder<'m> {
             raw,
             func: std::ptr::null_mut(),
             module: module.as_raw(),
+            cache: Cache::new(),
+            sized: Cell::new(std::ptr::null_mut()),
             life: PhantomData,
         }
     }
@@ -69,7 +82,10 @@ impl<'m> Builder<'m> {
             "the block belongs to another module"
         );
 
-        self.func = func.as_raw();
+        if self.func != func.as_raw() {
+            self.func = func.as_raw();
+            self.cache.clear();
+        }
     }
 
     /// Appends the next instructions to a block.
@@ -102,6 +118,7 @@ impl<'m> Builder<'m> {
     /// Forgets the insertion point.
     pub fn clear(&mut self) {
         self.func = std::ptr::null_mut();
+        self.cache.clear();
 
         // SAFETY: the builder is valid.
         unsafe { LLVMClearInsertionPosition(self.raw) }
@@ -198,33 +215,60 @@ impl<'m> Builder<'m> {
         assert!(!self.func.is_null(), "the builder has no insertion point");
     }
 
+    /// Checks that a value may be used here and returns its type.
+    #[inline]
     #[track_caller]
-    fn expect(&self, v: Value<'m>) {
+    fn expect(&self, v: Value<'m>) -> Type<'m> {
+        match self.cache.get(v.as_raw()) {
+            // SAFETY: the cache only holds types of this context.
+            Some(ty) => unsafe { Type::from_raw(ty) },
+            None => self.expect_new(v),
+        }
+    }
+
+    #[cold]
+    #[track_caller]
+    fn expect_new(&self, v: Value<'m>) -> Type<'m> {
         self.expect_position();
         assert!(
             v.usable_in(self.func, self.module),
             "`{v}` belongs to another function or module"
         );
+
+        let ty = v.ty();
+        self.cache.set(v.as_raw(), ty.as_raw());
+
+        ty
     }
 
+    #[inline]
     #[track_caller]
-    fn expect_pair(&self, a: Value<'m>, b: Value<'m>) {
-        self.expect(a);
-        self.expect(b);
-        expect_type(b, a.ty());
+    fn expect_pair(&self, a: Value<'m>, b: Value<'m>) -> Type<'m> {
+        let ty = self.expect(a);
+        expect_same(self.expect(b), ty);
+
+        ty
     }
 
+    #[inline]
     #[track_caller]
     fn expect_ptr(&self, v: Value<'m>) {
-        self.expect(v);
-        assert!(v.ty().is_ptr(), "`{v}` is not a pointer");
+        assert!(self.expect(v).is_ptr(), "`{v}` is not a pointer");
     }
 
+    #[inline]
     #[track_caller]
     fn expect_sized(&self, ty: Type<'m>) {
         self.expect_position();
+
+        // A type never loses its size, so the last one needs no check.
+        if self.sized.get() == ty.as_raw() {
+            return;
+        }
+
         ty.expect_ctx(self.raw_ctx());
         assert!(ty.is_sized(), "`{ty}` has no size");
+        self.sized.set(ty.as_raw());
     }
 
     #[track_caller]
@@ -264,46 +308,67 @@ impl<'m> Builder<'m> {
             args.len()
         );
 
-        for v in args {
-            self.expect(*v);
-        }
+        for (i, v) in args.iter().enumerate() {
+            let ty = self.expect(*v);
 
-        for (v, want) in args.iter().zip(params) {
-            // SAFETY: parameter types are valid.
-            expect_type(*v, unsafe { Type::from_raw(*want) });
+            if let Some(want) = params.get(i) {
+                // SAFETY: parameter types are valid.
+                expect_same(ty, unsafe { Type::from_raw(*want) });
+            }
         }
     }
 
     fn out(&self, raw: LLVMValueRef) -> Value<'m> {
+        // SAFETY: LLVM returns a value of this function, or a constant.
+        let v = unsafe { Value::from_raw(raw) };
+        self.cache.set(raw, v.ty().as_raw());
+
+        v
+    }
+
+    /// Wraps a result whose type is known.
+    #[inline]
+    fn out_as(&self, raw: LLVMValueRef, ty: Type<'m>) -> Value<'m> {
+        self.cache.set(raw, ty.as_raw());
+
         // SAFETY: LLVM returns a value of this function, or a constant.
         unsafe { Value::from_raw(raw) }
     }
 
     fn inst(&self, raw: LLVMValueRef) -> Inst<'m> {
         // SAFETY: only called for builders that always create an instruction.
-        unsafe { Inst::from_raw(raw) }
+        let inst = unsafe { Inst::from_raw(raw) };
+        self.cache.set(raw, inst.ty().as_raw());
+
+        inst
     }
 }
 
+#[inline]
 #[track_caller]
-fn expect_type(v: Value<'_>, ty: Type<'_>) {
+fn expect_same(ty: Type<'_>, want: Type<'_>) {
     assert!(
-        v.ty().as_raw() == ty.as_raw(),
-        "expected `{ty}`, got `{}`",
-        v.ty()
+        ty.as_raw() == want.as_raw(),
+        "expected `{want}`, got `{ty}`"
     );
 }
 
+#[inline]
 #[track_caller]
-fn expect_int(v: Value<'_>) {
-    let ty = v.ty();
-    assert!(ty.scalar().is_int(), "expected an integer, got `{ty}`");
+fn expect_int(ty: Type<'_>) {
+    assert!(
+        ty.is_int() || ty.scalar().is_int(),
+        "expected an integer, got `{ty}`"
+    );
 }
 
+#[inline]
 #[track_caller]
-fn expect_float(v: Value<'_>) {
-    let ty = v.ty();
-    assert!(ty.scalar().is_float(), "expected a float, got `{ty}`");
+fn expect_float(ty: Type<'_>) {
+    assert!(
+        ty.is_float() || ty.scalar().is_float(),
+        "expected a float, got `{ty}`"
+    );
 }
 
 /// Asserts that a cast between two types is valid.

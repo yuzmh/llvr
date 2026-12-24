@@ -276,6 +276,8 @@ impl<'m> Func<'m> {
     /// The function must have no remaining uses, and no handle to it or to
     /// anything it contains may be used afterwards.
     pub unsafe fn delete(self) {
+        crate::builder::invalidate();
+
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteFunction(self.as_raw()) }
     }

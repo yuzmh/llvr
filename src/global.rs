@@ -244,6 +244,8 @@ impl<'m> Global<'m> {
     /// The variable must have no remaining uses, and no handle to it may be
     /// used afterwards.
     pub unsafe fn delete(self) {
+        crate::builder::invalidate();
+
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteGlobal(self.as_raw()) }
     }
@@ -289,6 +291,8 @@ impl<'m> IFunc<'m> {
     ///
     /// The function must not be used while detached; it leaks.
     pub unsafe fn detach(self) {
+        crate::builder::invalidate();
+
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMRemoveGlobalIFunc(self.as_raw()) }
     }
@@ -300,6 +304,8 @@ impl<'m> IFunc<'m> {
     /// The function must have no remaining uses, and no handle to it may be
     /// used afterwards.
     pub unsafe fn delete(self) {
+        crate::builder::invalidate();
+
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMEraseGlobalIFunc(self.as_raw()) }
     }

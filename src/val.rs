@@ -389,6 +389,8 @@ impl<'m> Value<'m> {
         assert!(self != new, "a value cannot replace itself");
         assert!(self.ty() == new.ty(), "the replacement has another type");
 
+        crate::builder::invalidate();
+
         // SAFETY: the types match and the caller guarantees the ownership.
         unsafe { LLVMReplaceAllUsesWith(self.raw, new.raw) }
     }

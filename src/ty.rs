@@ -101,6 +101,7 @@ impl<'c> Type<'c> {
     }
 
     /// Returns the kind.
+    #[inline]
     pub fn kind(self) -> TypeKind {
         // SAFETY: the type is valid.
         unsafe { LLVMGetTypeKind(self.raw).into() }
@@ -113,6 +114,7 @@ impl<'c> Type<'c> {
     }
 
     /// Reports whether this is an integer type.
+    #[inline]
     pub fn is_int(self) -> bool {
         self.kind() == TypeKind::Integer
     }

@@ -4,7 +4,7 @@ use std::ffi::c_uint;
 
 use llvm_sys::core::*;
 
-use super::{Builder, expect_type};
+use super::{Builder, expect_same};
 use crate::block::Block;
 use crate::bundle::Bundle;
 use crate::err::with_cstr;
@@ -37,6 +37,20 @@ impl<'m> Builder<'m> {
         name: &str,
     ) -> Inst<'m> {
         self.expect_callee(ty, func, args, bundles);
+
+        if bundles.is_empty() {
+            // SAFETY: the callee and arguments are valid.
+            return with_cstr(void_name(ty, name), |p| unsafe {
+                self.inst(LLVMBuildCall2(
+                    self.raw,
+                    ty.as_raw(),
+                    func.as_raw(),
+                    Value::raw_slice(args),
+                    args.len() as c_uint,
+                    p,
+                ))
+            });
+        }
 
         // SAFETY: the callee, arguments and bundles are valid.
         with_cstr(void_name(ty, name), |p| unsafe {
@@ -140,7 +154,7 @@ impl<'m> Builder<'m> {
 
 /// LLVM asserts that void results have no name.
 fn void_name<'a>(ty: Type<'_>, name: &'a str) -> &'a str {
-    if ty.ret().kind() == TypeKind::Void {
+    if !name.is_empty() && ty.ret().kind() == TypeKind::Void {
         ""
     } else {
         name
@@ -160,8 +174,7 @@ impl<'m> Builder<'m> {
     /// Returns a value.
     #[track_caller]
     pub fn ret(&self, v: Value<'m>) -> Inst<'m> {
-        self.expect(v);
-        expect_type(v, self.ret_type());
+        expect_same(self.expect(v), self.ret_type());
 
         // SAFETY: the value has the return type.
         unsafe { self.inst(LLVMBuildRet(self.raw, v.as_raw())) }
@@ -186,9 +199,7 @@ impl<'m> Builder<'m> {
         assert!(ok, "`{ty}` does not hold {} values", vals.len());
 
         for (i, v) in vals.iter().enumerate() {
-            self.expect(*v);
-            let want = ty.field_at(i as u32);
-            expect_type(*v, want);
+            expect_same(self.expect(*v), ty.field_at(i as u32));
         }
 
         // SAFETY: the values match the aggregate.
@@ -363,7 +374,9 @@ impl<'m> Builder<'m> {
     pub fn catch_pad(&self, switch: Inst<'m>, args: &[Value<'m>], name: &str) -> Inst<'m> {
         let parent = self.pad_parent(Some(switch));
         assert!(switch.op() == Op::CatchSwitch, "expected a catch switch");
-        args.iter().for_each(|v| self.expect(*v));
+        args.iter().for_each(|v| {
+            self.expect(*v);
+        });
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -386,7 +399,9 @@ impl<'m> Builder<'m> {
         name: &str,
     ) -> Inst<'m> {
         let parent = self.pad_parent(parent);
-        args.iter().for_each(|v| self.expect(*v));
+        args.iter().for_each(|v| {
+            self.expect(*v);
+        });
 
         // SAFETY: the operands are valid; LLVM accepts a null parent.
         with_cstr(name, |p| unsafe {

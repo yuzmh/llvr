@@ -4,7 +4,7 @@ use std::ffi::c_uint;
 
 use llvm_sys::core::*;
 
-use super::{Builder, expect_float, expect_int, expect_shuffle, expect_type};
+use super::{Builder, expect_float, expect_int, expect_same, expect_shuffle};
 use crate::err::with_cstr;
 use crate::inst::Inst;
 use crate::kind::{GepFlags, Ordering, RmwOp, TypeKind};
@@ -85,9 +85,8 @@ impl<'m> Builder<'m> {
     /// Stores a value.
     #[track_caller]
     pub fn store(&self, v: Value<'m>, ptr: Value<'m>) -> Inst<'m> {
-        self.expect(v);
+        self.expect_sized(self.expect(v));
         self.expect_ptr(ptr);
-        assert!(v.ty().is_sized(), "`{v}` cannot be stored");
 
         // SAFETY: the value is sized and the operand is a pointer.
         unsafe { self.inst(LLVMBuildStore(self.raw, v.as_raw(), ptr.as_raw())) }
@@ -106,12 +105,14 @@ impl<'m> Builder<'m> {
         name: &str,
     ) -> Value<'m> {
         self.expect_sized(ty);
-        self.expect(ptr);
-        assert!(ptr.ty().scalar().is_ptr(), "`{ptr}` is not a pointer");
+        let addr = self.expect(ptr);
+        assert!(
+            addr.is_ptr() || addr.scalar().is_ptr(),
+            "`{ptr}` is not a pointer"
+        );
 
         for v in idx {
-            self.expect(*v);
-            expect_int(*v);
+            expect_int(self.expect(*v));
         }
 
         expect_path(ty, idx.get(1..).unwrap_or(&[]));
@@ -293,14 +294,14 @@ impl<'m> Builder<'m> {
 
         match op {
             FAdd | FSub | FMax | FMin | FMaximum | FMinimum | FMaximumNum | FMinimumNum => {
-                expect_float(v)
+                expect_float(v.ty())
             }
             Xchg => assert!(
                 v.ty().is_int() || v.ty().is_float() || v.ty().is_ptr(),
                 "cannot exchange `{}`",
                 v.ty()
             ),
-            _ => expect_int(v),
+            _ => expect_int(v.ty()),
         }
 
         // SAFETY: the operands are valid for the operation.
@@ -411,8 +412,7 @@ impl<'m> Builder<'m> {
         name: &str,
     ) -> Value<'m> {
         self.expect_lane(vec, idx);
-        self.expect(v);
-        expect_type(v, vec.ty().elem());
+        expect_same(self.expect(v), vec.ty().elem());
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -474,8 +474,7 @@ impl<'m> Builder<'m> {
     #[track_caller]
     pub fn insert_value(&self, agg: Value<'m>, v: Value<'m>, idx: u32, name: &str) -> Value<'m> {
         let ty = self.member(agg, idx);
-        self.expect(v);
-        expect_type(v, ty);
+        expect_same(self.expect(v), ty);
 
         // SAFETY: the member exists and has the type of the value.
         with_cstr(name, |p| unsafe {
