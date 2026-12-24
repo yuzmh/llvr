@@ -1,0 +1,49 @@
+name: LLVM
+description: Installs LLVM 23 and tells llvm-sys where it is
+
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        . /etc/os-release
+        key=/etc/apt/keyrings/llvm.asc
+        sudo install -d /etc/apt/keyrings
+        sudo curl -fsSL --retry 5 -o "$key" https://apt.llvm.org/llvm-snapshot.gpg.key
+        echo "deb [signed-by=$key] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" |
+          sudo tee /etc/apt/sources.list.d/llvm.list
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          llvm-23-dev llvm-23-linker-tools lld-23 liblld-23-dev
+        echo "LLVM_SYS_231_PREFIX=/usr/lib/llvm-23" >> "$GITHUB_ENV"
+        echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+
+    - if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        # The main formula moves on to the next version, and then this one has a name.
+        brew install llvm@23 lld@23 || brew install llvm lld
+        prefix=$(brew --prefix llvm@23 2>/dev/null || true)
+        [ -x "$prefix/bin/llvm-config" ] || prefix=$(brew --prefix llvm)
+        echo "LLVM_SYS_231_PREFIX=$prefix" >> "$GITHUB_ENV"
+
+    - if: runner.os == 'Windows'
+      shell: bash
+      env:
+        VERSION: 23.1.7
+        ARCH: ${{ runner.arch }}
+      run: |
+        case "$ARCH" in
+          X64) cpu=x86_64 hash=525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322 ;;
+          ARM64) cpu=aarch64 hash=2e4f02678e1c895e9fcc86b2da544fb35b3622d8b2dc46a591b54980ed462d7b ;;
+        esac
+        name=clang+llvm-$VERSION-$cpu-pc-windows-msvc
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 5 -o llvm.tar.zst \
+          "https://github.com/llvm/llvm-project/releases/download/llvmorg-$VERSION/$name.tar.zst"
+        echo "$hash  llvm.tar.zst" | sha256sum -c
+        zstd -d --stdout llvm.tar.zst | tar -x
+        rm llvm.tar.zst
+        echo "LLVM_SYS_231_PREFIX=$(cygpath -m "$RUNNER_TEMP/$name")" >> "$GITHUB_ENV"
+        cygpath -w "$RUNNER_TEMP/$name/bin" >> "$GITHUB_PATH"

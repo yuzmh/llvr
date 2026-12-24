@@ -1,0 +1,20 @@
+[package]
+name = "llvr-target"
+description = "Targets, data layouts and code generation for LLVR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-core.workspace = true
+
+[dev-dependencies]
+llvr-ir.workspace = true
+
+[lints]
+workspace = true

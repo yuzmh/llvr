@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
@@ -12,7 +13,8 @@ categories.workspace = true
 llvm-sys.workspace = true
 
 [dev-dependencies]
-llvr-ana.workspace = true
+# Without a version, as crates.io cannot have crates that need each other.
+llvr-ana = { path = "../ana" }
 
 [lints]
 workspace = true

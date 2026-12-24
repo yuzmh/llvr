@@ -1,5 +1,8 @@
 # LLVR
 
+[![CI](https://github.com/yuzmh/llvr/actions/workflows/ci.yml/badge.svg)](https://github.com/yuzmh/llvr/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 LLVM for Rust. LLVR covers the whole C interface of LLVM 23 with methods,
 enumerations, iterators and lifetimes. Building IR costs what the same calls
 from C cost. It is independent of any language or compiler.
@@ -38,8 +41,15 @@ LLVR needs Rust 1.95 and LLVM 23 with its headers and `llvm-config`.
 
 ```toml
 [dependencies]
-llvr = { path = "llvr/src/llvr" }
+llvr = { git = "https://github.com/yuzmh/llvr" }
 ```
+
+| System  | LLVM 23                                                                 |
+|---------|-------------------------------------------------------------------------|
+| Arch    | `pacman -S llvm lld`                                                    |
+| Debian, Ubuntu | `llvm-23-dev` of [apt.llvm.org](https://apt.llvm.org)            |
+| macOS   | `brew install llvm`                                                     |
+| Windows | `clang+llvm-23` of the [releases of LLVM](https://github.com/llvm/llvm-project/releases) |
 
 If the first `llvm-config` in `PATH` belongs to another version, set
 `LLVM_SYS_231_PREFIX` to the prefix of LLVM 23, such as `/usr`. In this
@@ -199,4 +209,7 @@ cargo bench -p llvr-core
 installed headers, and fails on any function that is neither called nor listed
 with its equivalent.
 
-LLVR is under the MIT license.
+## License
+
+LLVR is under the [MIT license](LICENSE). LLVM, which it links, is under the
+[Apache License 2.0 with LLVM exceptions](https://llvm.org/LICENSE.txt).
