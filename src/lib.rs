@@ -55,6 +55,7 @@ mod pass;
 mod target;
 mod ty;
 
+pub use attr::{At, Attr};
 pub use block::{Block, Blocks};
 pub use buf::Buffer;
 pub use builder::Builder;
