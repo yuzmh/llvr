@@ -43,7 +43,9 @@ runs:
         curl -fsSL --retry 5 -o llvm.tar.zst \
           "https://github.com/llvm/llvm-project/releases/download/llvmorg-$VERSION/$name.tar.zst"
         echo "$hash  llvm.tar.zst" | sha256sum -c
-        zstd -d --stdout llvm.tar.zst | tar -x
-        rm llvm.tar.zst
+        # The `tar` of Git cannot make the links in the archive.
+        zstd -q -d --rm llvm.tar.zst
+        "$SYSTEMROOT/System32/tar.exe" -xf llvm.tar
+        rm llvm.tar
         echo "LLVM_SYS_231_PREFIX=$(cygpath -m "$RUNNER_TEMP/$name")" >> "$GITHUB_ENV"
         cygpath -w "$RUNNER_TEMP/$name/bin" >> "$GITHUB_PATH"

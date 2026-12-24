@@ -9,7 +9,7 @@ fn main() {
 
 #[cfg(feature = "embed")]
 mod embed {
-    use std::{env, path::Path, process::Command};
+    use std::{env, fs, path::Path, process::Command};
 
     /// The drivers, then what they share.
     const LIBS: [&str; 6] = [
@@ -71,6 +71,18 @@ mod embed {
 
         for name in LIBS {
             println!("cargo::rustc-link-lib={kind}={name}");
+        }
+
+        // LLD compresses sections itself. A shared library brings what it needs.
+        if kind == "static" {
+            let config = include.join("llvm/Config/llvm-config.h");
+            let config = fs::read_to_string(config).expect("LLVM installs its configuration");
+
+            for (option, name) in [("ZLIB", "z"), ("ZSTD", "zstd")] {
+                if config.contains(&format!("#define LLVM_ENABLE_{option} 1")) {
+                    println!("cargo::rustc-link-lib={name}");
+                }
+            }
         }
     }
 }
