@@ -1,0 +1,22 @@
+[package]
+name = "llvr-core"
+description = "Contexts, modules, types, values and builders of LLVR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+llvm-sys.workspace = true
+
+[dev-dependencies]
+llvr-ana.workspace = true
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "build"
+harness = false

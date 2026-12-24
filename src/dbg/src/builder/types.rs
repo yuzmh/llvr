@@ -1,0 +1,821 @@
+//! Types.
+
+use std::ffi::c_uint;
+
+use llvm_sys::debuginfo::*;
+use llvm_sys::prelude::*;
+use llvr_core::{Metadata, MetadataKind, TempMetadata, Value};
+
+use super::DiBuilder;
+use crate::fix::LLVMDIBuilderCreateDynamicArrayType;
+use crate::{Bits, Decl, DiFlags, Encoding, node};
+
+/// Arguments that every type shares.
+impl<'m> DiBuilder<'m> {
+    #[track_caller]
+    pub(super) fn type_of(&self, ty: Option<Metadata<'m>>) -> LLVMMetadataRef {
+        ty.map_or(std::ptr::null_mut(), |md| {
+            md.expect_ctx(self.ctx);
+            assert!(node::is_type(md), "expected a type, got {:?}", md.kind());
+
+            md.as_raw()
+        })
+    }
+
+    /// Checks a bound that is a constant.
+    #[track_caller]
+    fn const_of(&self, md: Option<Metadata<'m>>) -> LLVMMetadataRef {
+        md.map_or(std::ptr::null_mut(), |md| {
+            self.expect(md, MetadataKind::Constant)
+        })
+    }
+
+    /// Checks a bound that is a variable or expression.
+    #[track_caller]
+    fn dynamic(&self, md: Option<Metadata<'m>>) -> LLVMMetadataRef {
+        md.map_or(std::ptr::null_mut(), |md| {
+            md.expect_ctx(self.ctx);
+            assert!(
+                node::is_variable(md) || md.kind() == MetadataKind::Expression,
+                "expected a variable or expression, got {:?}",
+                md.kind()
+            );
+
+            md.as_raw()
+        })
+    }
+}
+
+/// Simple types.
+impl<'m> DiBuilder<'m> {
+    /// Creates a type such as `int`.
+    #[track_caller]
+    pub fn basic_type(
+        &self,
+        name: &str,
+        bits: u64,
+        encoding: Encoding,
+        flags: DiFlags,
+    ) -> Metadata<'m> {
+        // SAFETY: LLVM copies the name.
+        self.out(unsafe {
+            LLVMDIBuilderCreateBasicType(
+                self.raw,
+                name.as_ptr().cast(),
+                name.len(),
+                bits,
+                encoding as LLVMDWARFTypeEncoding,
+                flags.0 as LLVMDIFlags,
+            )
+        })
+    }
+
+    /// Creates a type without a description, such as `decltype(nullptr)`.
+    #[track_caller]
+    pub fn unspecified_type(&self, name: &str) -> Metadata<'m> {
+        // SAFETY: LLVM copies the name.
+        self.out(unsafe {
+            LLVMDIBuilderCreateUnspecifiedType(self.raw, name.as_ptr().cast(), name.len())
+        })
+    }
+
+    /// Creates the type of C++ `nullptr`.
+    #[track_caller]
+    pub fn nullptr_type(&self) -> Metadata<'m> {
+        // SAFETY: the builder is valid.
+        self.out(unsafe { LLVMDIBuilderCreateNullPtrType(self.raw) })
+    }
+
+    /// Creates a pointer to a type, or to `void` if there is none.
+    #[track_caller]
+    pub fn pointer_type(
+        &self,
+        to: Option<Metadata<'m>>,
+        bits: Bits,
+        space: u32,
+        name: &str,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreatePointerType(
+                self.raw,
+                self.type_of(to),
+                bits.size,
+                bits.align,
+                space,
+                name.as_ptr().cast(),
+                name.len(),
+            )
+        })
+    }
+
+    /// Creates a pointer to a member of a class.
+    #[track_caller]
+    pub fn member_pointer_type(
+        &self,
+        to: Metadata<'m>,
+        class: Metadata<'m>,
+        bits: Bits,
+        flags: DiFlags,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateMemberPointerType(
+                self.raw,
+                self.type_of(Some(to)),
+                self.type_of(Some(class)),
+                bits.size,
+                bits.align,
+                flags.0 as LLVMDIFlags,
+            )
+        })
+    }
+
+    /// Creates a reference to a type, by its DWARF tag.
+    #[track_caller]
+    pub fn reference_type(&self, tag: u32, to: Metadata<'m>) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe { LLVMDIBuilderCreateReferenceType(self.raw, tag, self.type_of(Some(to))) })
+    }
+
+    /// Creates a qualified type, such as a `const` one, by its DWARF tag.
+    #[track_caller]
+    pub fn qualified_type(&self, tag: u32, ty: Option<Metadata<'m>>) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe { LLVMDIBuilderCreateQualifiedType(self.raw, tag, self.type_of(ty)) })
+    }
+
+    /// Marks a type as the one of `self` or `this`.
+    #[track_caller]
+    pub fn object_pointer_type(&self, ty: Metadata<'m>, implicit: bool) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateObjectPointerType(self.raw, self.type_of(Some(ty)), implicit.into())
+        })
+    }
+
+    /// Marks a type as generated by the compiler.
+    #[track_caller]
+    pub fn artificial_type(&self, ty: Metadata<'m>) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe { LLVMDIBuilderCreateArtificialType(self.raw, self.type_of(Some(ty))) })
+    }
+
+    /// Creates another name for a type.
+    #[track_caller]
+    pub fn typedef(&self, decl: Decl<'_, 'm>, ty: Metadata<'m>, align: u32) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateTypedef(
+                self.raw,
+                self.type_of(Some(ty)),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                self.scope_of(decl.scope),
+                align,
+            )
+        })
+    }
+
+    /// Creates the type of a function. The first type is the result, and `None`
+    /// stands for `void`.
+    #[track_caller]
+    pub fn subroutine_type(
+        &self,
+        file: Option<Metadata<'m>>,
+        types: &[Option<Metadata<'m>>],
+        flags: DiFlags,
+    ) -> Metadata<'m> {
+        let mut types: Vec<_> = types.iter().map(|ty| self.type_of(*ty)).collect();
+
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateSubroutineType(
+                self.raw,
+                self.file_of(file),
+                types.as_mut_ptr(),
+                types.len() as c_uint,
+                flags.0 as LLVMDIFlags,
+            )
+        })
+    }
+
+    /// Creates a set of values of a base type.
+    #[track_caller]
+    pub fn set_type(&self, decl: Decl<'_, 'm>, bits: Bits, base: Metadata<'m>) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateSetType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                bits.size,
+                bits.align,
+                self.type_of(Some(base)),
+            )
+        })
+    }
+}
+
+/// Arrays and their bounds.
+impl<'m> DiBuilder<'m> {
+    /// Creates the bounds of one dimension. A count of -1 is unknown.
+    #[track_caller]
+    pub fn subrange(&self, lower: i64, count: i64) -> Metadata<'m> {
+        // SAFETY: the builder is valid.
+        self.out(unsafe { LLVMDIBuilderGetOrCreateSubrange(self.raw, lower, count) })
+    }
+
+    /// Creates a type limited to a range of its base type.
+    ///
+    /// `bounds` holds the lower bound, upper bound, stride and bias as constants.
+    #[track_caller]
+    pub fn subrange_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        bits: Bits,
+        flags: DiFlags,
+        base: Metadata<'m>,
+        bounds: [Option<Metadata<'m>>; 4],
+    ) -> Metadata<'m> {
+        let [lower, upper, stride, bias] = bounds;
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateSubrangeType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                decl.line,
+                self.file_of(decl.file),
+                bits.size,
+                bits.align,
+                flags.0 as LLVMDIFlags,
+                self.type_of(Some(base)),
+                self.const_of(lower),
+                self.const_of(upper),
+                self.const_of(stride),
+                self.const_of(bias),
+            )
+        })
+    }
+
+    /// Creates an array with one subrange for each dimension.
+    #[track_caller]
+    pub fn array_type(
+        &self,
+        bits: Bits,
+        elem: Metadata<'m>,
+        dims: &[Metadata<'m>],
+    ) -> Metadata<'m> {
+        let mut dims = self.raws(dims);
+
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateArrayType(
+                self.raw,
+                bits.size,
+                bits.align,
+                self.type_of(Some(elem)),
+                dims.as_mut_ptr(),
+                dims.len() as c_uint,
+            )
+        })
+    }
+
+    /// Creates a vector with one subrange for each dimension.
+    #[track_caller]
+    pub fn vector_type(
+        &self,
+        bits: Bits,
+        elem: Metadata<'m>,
+        dims: &[Metadata<'m>],
+    ) -> Metadata<'m> {
+        let mut dims = self.raws(dims);
+
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateVectorType(
+                self.raw,
+                bits.size,
+                bits.align,
+                self.type_of(Some(elem)),
+                dims.as_mut_ptr(),
+                dims.len() as c_uint,
+            )
+        })
+    }
+
+    /// Creates an array whose bounds are computed at run time.
+    ///
+    /// `props` holds the data location, association, allocation and rank as variables
+    /// or expressions. `stride` is a constant.
+    #[track_caller]
+    pub fn dynamic_array_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        bits: Bits,
+        elem: Metadata<'m>,
+        dims: &[Metadata<'m>],
+        props: [Option<Metadata<'m>>; 4],
+        stride: Option<Metadata<'m>>,
+    ) -> Metadata<'m> {
+        let [location, associated, allocated, rank] = props;
+        let mut dims = self.raws(dims);
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateDynamicArrayType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                decl.line,
+                self.file_of(decl.file),
+                bits.size,
+                bits.align,
+                self.type_of(Some(elem)),
+                dims.as_mut_ptr(),
+                dims.len() as c_uint,
+                self.dynamic(location),
+                self.dynamic(associated),
+                self.dynamic(allocated),
+                self.dynamic(rank),
+                self.const_of(stride),
+            )
+        })
+    }
+
+    /// Creates a list of nodes.
+    #[track_caller]
+    pub fn array(&self, nodes: &[Metadata<'m>]) -> Metadata<'m> {
+        let mut nodes = self.raws(nodes);
+
+        // SAFETY: the nodes belong to this context.
+        self.out(unsafe {
+            LLVMDIBuilderGetOrCreateArray(self.raw, nodes.as_mut_ptr(), nodes.len())
+        })
+    }
+
+    /// Creates a list of types.
+    #[track_caller]
+    pub fn type_array(&self, types: &[Option<Metadata<'m>>]) -> Metadata<'m> {
+        let mut types: Vec<_> = types.iter().map(|ty| self.type_of(*ty)).collect();
+
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderGetOrCreateTypeArray(self.raw, types.as_mut_ptr(), types.len())
+        })
+    }
+}
+
+/// Options of structures, unions and classes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TypeOpts<'a, 'm> {
+    /// The size.
+    pub bits: Bits,
+    /// Other properties.
+    pub flags: DiFlags,
+    /// The base type.
+    pub base: Option<Metadata<'m>>,
+    /// The type that holds the virtual table.
+    pub vtable: Option<Metadata<'m>>,
+    /// The version of the language runtime.
+    pub runtime: u32,
+    /// A name that is unique across modules.
+    pub id: &'a str,
+}
+
+/// Structures, unions, classes and enumerations.
+impl<'m> DiBuilder<'m> {
+    /// Creates a structure.
+    #[track_caller]
+    pub fn struct_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        opts: TypeOpts<'_, 'm>,
+        elems: &[Metadata<'m>],
+    ) -> Metadata<'m> {
+        let mut elems = self.raws(elems);
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateStructType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                opts.bits.size,
+                opts.bits.align,
+                opts.flags.0 as LLVMDIFlags,
+                self.type_of(opts.base),
+                elems.as_mut_ptr(),
+                elems.len() as c_uint,
+                opts.runtime,
+                self.type_of(opts.vtable),
+                opts.id.as_ptr().cast(),
+                opts.id.len(),
+            )
+        })
+    }
+
+    /// Creates a union. It has no base type and no virtual table.
+    #[track_caller]
+    pub fn union_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        opts: TypeOpts<'_, 'm>,
+        elems: &[Metadata<'m>],
+    ) -> Metadata<'m> {
+        let mut elems = self.raws(elems);
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateUnionType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                opts.bits.size,
+                opts.bits.align,
+                opts.flags.0 as LLVMDIFlags,
+                elems.as_mut_ptr(),
+                elems.len() as c_uint,
+                opts.runtime,
+                opts.id.as_ptr().cast(),
+                opts.id.len(),
+            )
+        })
+    }
+
+    /// Creates a class at an offset in bits, with optional template parameters.
+    #[track_caller]
+    pub fn class_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        opts: TypeOpts<'_, 'm>,
+        offset: u64,
+        elems: &[Metadata<'m>],
+        template: Option<Metadata<'m>>,
+    ) -> Metadata<'m> {
+        let mut elems = self.raws(elems);
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateClassType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                opts.bits.size,
+                opts.bits.align,
+                offset,
+                opts.flags.0 as LLVMDIFlags,
+                self.type_of(opts.base),
+                elems.as_mut_ptr(),
+                elems.len() as c_uint,
+                self.type_of(opts.vtable),
+                self.node_of(template),
+                opts.id.as_ptr().cast(),
+                opts.id.len(),
+            )
+        })
+    }
+
+    /// Creates a member at an offset in bits.
+    #[track_caller]
+    pub fn member_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        bits: Bits,
+        offset: u64,
+        flags: DiFlags,
+        ty: Metadata<'m>,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateMemberType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                bits.size,
+                bits.align,
+                offset,
+                flags.0 as LLVMDIFlags,
+                self.type_of(Some(ty)),
+            )
+        })
+    }
+
+    /// Creates a bit field at an offset in a storage unit at another offset.
+    #[track_caller]
+    pub fn bit_field_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        size: u64,
+        offsets: (u64, u64),
+        flags: DiFlags,
+        ty: Metadata<'m>,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateBitFieldMemberType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                size,
+                offsets.0,
+                offsets.1,
+                flags.0 as LLVMDIFlags,
+                self.type_of(Some(ty)),
+            )
+        })
+    }
+
+    /// Creates a static member with an optional constant value.
+    #[track_caller]
+    pub fn static_member_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        ty: Metadata<'m>,
+        flags: DiFlags,
+        v: Option<Value<'m>>,
+        align: u32,
+    ) -> Metadata<'m> {
+        let v = v.map_or(std::ptr::null_mut(), |v| {
+            v.expect_const(self.ctx);
+
+            v.as_raw()
+        });
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateStaticMemberType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                self.type_of(Some(ty)),
+                flags.0 as LLVMDIFlags,
+                v,
+                align,
+            )
+        })
+    }
+
+    /// Creates the relation of a class to a base class at an offset.
+    #[track_caller]
+    pub fn inheritance(
+        &self,
+        ty: Metadata<'m>,
+        base: Metadata<'m>,
+        offset: u64,
+        vbptr_offset: u32,
+        flags: DiFlags,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked.
+        self.out(unsafe {
+            LLVMDIBuilderCreateInheritance(
+                self.raw,
+                self.type_of(Some(ty)),
+                self.type_of(Some(base)),
+                offset,
+                vbptr_offset,
+                flags.0 as LLVMDIFlags,
+            )
+        })
+    }
+
+    /// Creates one value of an enumeration.
+    #[track_caller]
+    pub fn enumerator(&self, name: &str, v: i64, unsigned: bool) -> Metadata<'m> {
+        // SAFETY: LLVM copies the name.
+        self.out(unsafe {
+            LLVMDIBuilderCreateEnumerator(
+                self.raw,
+                name.as_ptr().cast(),
+                name.len(),
+                v,
+                unsigned.into(),
+            )
+        })
+    }
+
+    /// Creates one value of an enumeration from little-endian words.
+    #[track_caller]
+    pub fn wide_enumerator(
+        &self,
+        name: &str,
+        bits: u32,
+        words: &[u64],
+        unsigned: bool,
+    ) -> Metadata<'m> {
+        assert!(
+            bits > 0 && words.len() == bits.div_ceil(64) as usize,
+            "expected {} words, got {}",
+            bits.div_ceil(64),
+            words.len()
+        );
+
+        // SAFETY: LLVM reads as many words as the width needs.
+        self.out(unsafe {
+            LLVMDIBuilderCreateEnumeratorOfArbitraryPrecision(
+                self.raw,
+                name.as_ptr().cast(),
+                name.len(),
+                bits.into(),
+                words.as_ptr(),
+                unsigned.into(),
+            )
+        })
+    }
+
+    /// Creates an enumeration from its values and underlying type.
+    #[track_caller]
+    pub fn enum_type(
+        &self,
+        decl: Decl<'_, 'm>,
+        bits: Bits,
+        elems: &[Metadata<'m>],
+        ty: Option<Metadata<'m>>,
+    ) -> Metadata<'m> {
+        let mut elems = self.raws(elems);
+
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateEnumerationType(
+                self.raw,
+                self.scope_of(decl.scope),
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                bits.size,
+                bits.align,
+                elems.as_mut_ptr(),
+                elems.len() as c_uint,
+                self.type_of(ty),
+            )
+        })
+    }
+
+    /// Declares a type that is defined elsewhere, by its DWARF tag.
+    #[track_caller]
+    pub fn forward_decl(
+        &self,
+        tag: u32,
+        decl: Decl<'_, 'm>,
+        opts: TypeOpts<'_, 'm>,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateForwardDecl(
+                self.raw,
+                tag,
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.scope_of(decl.scope),
+                self.file_of(decl.file),
+                decl.line,
+                opts.runtime,
+                opts.bits.size,
+                opts.bits.align,
+                opts.id.as_ptr().cast(),
+                opts.id.len(),
+            )
+        })
+    }
+
+    /// Declares a type that is described later, by its DWARF tag.
+    #[track_caller]
+    pub fn temp_type<'b>(
+        &'b self,
+        tag: u32,
+        decl: Decl<'_, 'm>,
+        opts: TypeOpts<'_, 'm>,
+    ) -> TempMetadata<'b> {
+        // SAFETY: the kinds of the nodes are checked, LLVM copies the strings, and
+        // the result is a temporary node owned by the caller.
+        unsafe {
+            TempMetadata::from_meta(self.out(LLVMDIBuilderCreateReplaceableCompositeType(
+                self.raw,
+                tag,
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.scope_of(decl.scope),
+                self.file_of(decl.file),
+                decl.line,
+                opts.runtime,
+                opts.bits.size,
+                opts.bits.align,
+                opts.flags.0 as LLVMDIFlags,
+                opts.id.as_ptr().cast(),
+                opts.id.len(),
+            )))
+        }
+    }
+
+    /// Replaces the elements of a structure, union, class or enumeration, and
+    /// returns the resulting node.
+    ///
+    /// # Safety
+    ///
+    /// If the type becomes equal to another one, LLVM merges them and deletes
+    /// this one, so only the returned handle may be used afterwards.
+    #[track_caller]
+    pub unsafe fn replace_elems(&self, ty: Metadata<'m>, elems: &[Metadata<'m>]) -> Metadata<'m> {
+        let mut raw = self.expect(ty, MetadataKind::CompositeType);
+        let mut elems = self.raws(elems);
+
+        // SAFETY: the kinds of the nodes are checked.
+        unsafe {
+            LLVMReplaceArrays(
+                self.raw,
+                &mut raw,
+                elems.as_mut_ptr(),
+                elems.len() as c_uint,
+            );
+        }
+
+        self.out(raw)
+    }
+}
+
+/// Objective-C.
+impl<'m> DiBuilder<'m> {
+    /// Creates an instance variable at an offset in bits.
+    #[track_caller]
+    pub fn objc_ivar(
+        &self,
+        decl: Decl<'_, 'm>,
+        bits: Bits,
+        offset: u64,
+        flags: DiFlags,
+        ty: Metadata<'m>,
+        property: Option<Metadata<'m>>,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateObjCIVar(
+                self.raw,
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                bits.size,
+                bits.align,
+                offset,
+                flags.0 as LLVMDIFlags,
+                self.type_of(Some(ty)),
+                self.node_of(property),
+            )
+        })
+    }
+
+    /// Creates a property with the names of its accessors.
+    #[track_caller]
+    pub fn objc_property(
+        &self,
+        decl: Decl<'_, 'm>,
+        accessors: (&str, &str),
+        attrs: u32,
+        ty: Metadata<'m>,
+    ) -> Metadata<'m> {
+        // SAFETY: the kinds of the nodes are checked, and LLVM copies the strings.
+        self.out(unsafe {
+            LLVMDIBuilderCreateObjCProperty(
+                self.raw,
+                decl.name.as_ptr().cast(),
+                decl.name.len(),
+                self.file_of(decl.file),
+                decl.line,
+                accessors.0.as_ptr().cast(),
+                accessors.0.len(),
+                accessors.1.as_ptr().cast(),
+                accessors.1.len(),
+                attrs,
+                self.type_of(Some(ty)),
+            )
+        })
+    }
+}

@@ -1,0 +1,22 @@
+[package]
+name = "llvr-lto"
+description = "Link-time optimization for LLVR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-bit.workspace = true
+llvr-core.workspace = true
+llvr-target.workspace = true
+
+[dev-dependencies]
+llvr-ir.workspace = true
+llvr-obj.workspace = true
+
+[lints]
+workspace = true

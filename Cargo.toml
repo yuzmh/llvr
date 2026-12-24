@@ -1,27 +1,36 @@
-[package]
-name = "llvr"
+[workspace]
+members = ["src/*"]
+resolver = "3"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "A complete, lightweight and idiomatic Rust interface to LLVM-C"
 license = "MIT"
 keywords = ["llvm", "compiler", "jit", "codegen"]
 categories = ["api-bindings", "compilers"]
 
-[dependencies]
+[workspace.dependencies]
 llvm-sys = { version = "231.0.6", features = ["prefer-dynamic"] }
+llvr-ana = { version = "0.1.0", path = "src/ana" }
+llvr-bit = { version = "0.1.0", path = "src/bit" }
+llvr-core = { version = "0.1.0", path = "src/core" }
+llvr-dbg = { version = "0.1.0", path = "src/dbg" }
+llvr-disasm = { version = "0.1.0", path = "src/disasm" }
+llvr-exec = { version = "0.1.0", path = "src/exec" }
+llvr-ir = { version = "0.1.0", path = "src/ir" }
+llvr-link = { version = "0.1.0", path = "src/link" }
+llvr-lto = { version = "0.1.0", path = "src/lto" }
+llvr-obj = { version = "0.1.0", path = "src/obj" }
+llvr-orc = { version = "0.1.0", path = "src/orc" }
+llvr-pass = { version = "0.1.0", path = "src/pass" }
+llvr-remark = { version = "0.1.0", path = "src/remark" }
+llvr-target = { version = "0.1.0", path = "src/target" }
+trybuild = "1"
 
-[features]
-# Link-time optimization, which needs libLTO.
-lto = []
-
-[lints.rust]
+[workspace.lints.rust]
 missing_docs = "deny"
 unsafe_op_in_unsafe_fn = "deny"
 
-[lints.clippy]
+[workspace.lints.clippy]
 undocumented_unsafe_blocks = "allow"
-
-[[bench]]
-name = "build"
-harness = false

@@ -1,0 +1,20 @@
+[package]
+name = "llvr-exec"
+description = "Execution engines, MCJIT and the interpreter for LLVR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-core.workspace = true
+llvr-target.workspace = true
+
+[dev-dependencies]
+llvr-ir.workspace = true
+
+[lints]
+workspace = true

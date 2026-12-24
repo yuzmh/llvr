@@ -1,0 +1,64 @@
+[package]
+name = "llvr"
+description = "LLVM for Rust: a complete, lightweight and idiomatic interface to LLVM-C"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+# Everything that needs only libLLVM.
+default = [
+    "ir",
+    "bit",
+    "ana",
+    "pass",
+    "target",
+    "link",
+    "obj",
+    "dbg",
+    "exec",
+    "orc",
+    "disasm",
+    "remark",
+]
+# Everything, including link-time optimization, which needs libLTO.
+full = ["default", "lto"]
+ir = ["dep:llvr-ir"]
+bit = ["dep:llvr-bit"]
+ana = ["dep:llvr-ana"]
+pass = ["dep:llvr-pass"]
+target = ["dep:llvr-target"]
+link = ["dep:llvr-link"]
+obj = ["dep:llvr-obj"]
+dbg = ["dep:llvr-dbg"]
+exec = ["dep:llvr-exec"]
+orc = ["dep:llvr-orc"]
+lto = ["dep:llvr-lto"]
+disasm = ["dep:llvr-disasm"]
+remark = ["dep:llvr-remark"]
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-core.workspace = true
+llvr-ana = { workspace = true, optional = true }
+llvr-bit = { workspace = true, optional = true }
+llvr-dbg = { workspace = true, optional = true }
+llvr-disasm = { workspace = true, optional = true }
+llvr-exec = { workspace = true, optional = true }
+llvr-ir = { workspace = true, optional = true }
+llvr-link = { workspace = true, optional = true }
+llvr-lto = { workspace = true, optional = true }
+llvr-obj = { workspace = true, optional = true }
+llvr-orc = { workspace = true, optional = true }
+llvr-pass = { workspace = true, optional = true }
+llvr-remark = { workspace = true, optional = true }
+llvr-target = { workspace = true, optional = true }
+
+[dev-dependencies]
+trybuild.workspace = true
+
+[lints]
+workspace = true
