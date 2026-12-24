@@ -11,6 +11,7 @@ use crate::err::with_cstr;
 use crate::func::Func;
 use crate::inst::Inst;
 use crate::kind::{Op, TypeKind};
+use crate::md::{Md, MdKind};
 use crate::module::Module;
 use crate::ty::Type;
 use crate::val::Value;
@@ -31,7 +32,7 @@ mod mem;
 pub struct Builder<'m> {
     raw: LLVMBuilderRef,
     func: LLVMValueRef,
-    module: LLVMModuleRef,
+    pub(crate) module: LLVMModuleRef,
     life: PhantomData<Value<'m>>,
 }
 
@@ -104,6 +105,58 @@ impl<'m> Builder<'m> {
 
         // SAFETY: the builder is valid.
         unsafe { LLVMClearInsertionPosition(self.raw) }
+    }
+
+    /// Sets or clears the debug location of the next instructions.
+    #[track_caller]
+    pub fn set_debug_loc(&mut self, loc: Option<Md<'m>>) {
+        let raw = loc.map_or(std::ptr::null_mut(), |md| {
+            md.expect_ctx(self.raw_ctx());
+            assert!(md.kind() == MdKind::Location, "expected a debug location");
+
+            md.as_raw()
+        });
+
+        // SAFETY: the metadata is null or a location of this context.
+        unsafe { LLVMSetCurrentDebugLocation2(self.raw, raw) }
+    }
+
+    /// Returns the debug location of the next instructions.
+    pub fn debug_loc(&self) -> Option<Md<'m>> {
+        // SAFETY: the result is null if there is no location.
+        unsafe { Md::wrap(LLVMGetCurrentDebugLocation2(self.raw), self.raw_ctx()) }
+    }
+
+    /// Copies the current debug location to an instruction.
+    #[track_caller]
+    pub fn copy_debug_loc(&self, inst: Inst<'m>) {
+        assert!(
+            inst.raw_ctx() == self.raw_ctx(),
+            "the instruction belongs to another context"
+        );
+
+        // SAFETY: the instruction belongs to this context.
+        unsafe { LLVMSetInstDebugLocation(self.raw, inst.as_raw()) }
+    }
+
+    /// Sets or clears the `fpmath` node of the next floating-point instructions.
+    #[track_caller]
+    pub fn set_fp_math(&mut self, md: Option<Md<'m>>) {
+        let raw = md.map_or(std::ptr::null_mut(), |md| {
+            md.expect_ctx(self.raw_ctx());
+            md.expect_node();
+
+            md.as_raw()
+        });
+
+        // SAFETY: the metadata is null or a node of this context.
+        unsafe { LLVMBuilderSetDefaultFPMathTag(self.raw, raw) }
+    }
+
+    /// Returns the `fpmath` node of the next floating-point instructions.
+    pub fn fp_math(&self) -> Option<Md<'m>> {
+        // SAFETY: the result is null if there is no node.
+        unsafe { Md::wrap(LLVMBuilderGetDefaultFPMathTag(self.raw), self.raw_ctx()) }
     }
 
     /// Returns the block that receives instructions.

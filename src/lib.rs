@@ -43,15 +43,23 @@ mod block;
 mod buf;
 mod builder;
 mod bundle;
+mod class;
+mod comdat;
 mod ctx;
 mod diag;
 mod err;
+mod fix;
 mod func;
 mod global;
 mod inst;
+pub mod intrinsic;
 mod layout;
+pub mod legacy;
+mod md;
 mod module;
 mod pass;
+mod record;
+pub mod rt;
 mod target;
 mod ty;
 
@@ -60,6 +68,8 @@ pub use block::{Block, Blocks};
 pub use buf::Buffer;
 pub use builder::Builder;
 pub use bundle::Bundle;
+pub use class::Class;
+pub use comdat::{Comdat, ComdatKind};
 pub use ctx::Context;
 pub use diag::Diagnostic;
 pub use err::{Error, Message, Result};
@@ -72,8 +82,10 @@ pub use kind::{
     ValueKind, Visibility,
 };
 pub use layout::{ByteOrder, Layout};
+pub use md::{Flag, Md, MdKind, NamedMd, NamedMds, Source, TempMd};
 pub use module::Module;
 pub use pass::{Level, PassOpts, Pipeline};
+pub use record::{Record, Records};
 pub use target::{
     CodeGenLevel, CodeModel, FileType, GlobalIselAbort, Machine, MachineOpts, Reloc, Target,
 };

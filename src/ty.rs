@@ -9,6 +9,7 @@ use llvm_sys::prelude::*;
 
 use crate::ctx::Context;
 use crate::err::{Message, ctext};
+use crate::fix::LLVMConstByteOfStringAndSize;
 use crate::kind::TypeKind;
 use crate::val::Value;
 
@@ -604,7 +605,7 @@ impl<'c> Type<'c> {
             Value::from_raw(LLVMConstByteOfStringAndSize(
                 self.raw,
                 text.as_ptr().cast(),
-                text.len() as c_uint,
+                text.len(),
                 radix,
             ))
         })

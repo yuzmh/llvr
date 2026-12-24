@@ -11,6 +11,7 @@ use llvm_sys::prelude::*;
 use crate::block::Block;
 use crate::ctx::Context;
 use crate::err::{Message, text};
+use crate::fix::LLVMGetRawDataValues;
 use crate::func::Func;
 use crate::global::Global;
 use crate::inst::Inst;
@@ -481,10 +482,9 @@ impl<'m> Value<'m> {
 
         let mut len = 0usize;
 
-        // SAFETY: the data is owned by the constant. llvm-sys declares the
-        // `size_t *` out-parameter as an integer of the same size.
+        // SAFETY: the data is owned by the constant.
         unsafe {
-            let ptr = LLVMGetRawDataValues(self.raw, (&raw mut len).expose_provenance());
+            let ptr = LLVMGetRawDataValues(self.raw, &mut len);
             Some(std::slice::from_raw_parts(ptr.cast(), len))
         }
     }
