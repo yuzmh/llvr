@@ -1,0 +1,11 @@
+error[E0597]: `module` does not live long enough
+  --> tests/fail/value_outlives_module.rs:9:9
+   |
+ 7 |     let func = {
+   |         ---- borrow later stored here
+ 8 |         let module = Module::new(&ctx, "m");
+   |             ------ binding `module` declared here
+ 9 |         module.add_func("f", ctx.void().func(&[], false))
+   |         ^^^^^^ borrowed value does not live long enough
+10 |     };
+   |     - `module` dropped here while still borrowed

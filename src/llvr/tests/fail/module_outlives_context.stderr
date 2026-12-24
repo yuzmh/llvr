@@ -1,0 +1,11 @@
+error[E0597]: `ctx` does not live long enough
+ --> tests/fail/module_outlives_context.rs:8:21
+  |
+6 |     let module = {
+  |         ------ borrow later stored here
+7 |         let ctx = Context::new();
+  |             --- binding `ctx` declared here
+8 |         Module::new(&ctx, "m")
+  |                     ^^^^ borrowed value does not live long enough
+9 |     };
+  |     - `ctx` dropped here while still borrowed

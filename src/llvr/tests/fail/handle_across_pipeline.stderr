@@ -1,0 +1,10 @@
+error[E0502]: cannot borrow `module` as mutable because it is also borrowed as immutable
+  --> tests/fail/handle_across_pipeline.rs:11:18
+   |
+ 8 |     let func = module.add_func("f", ctx.void().func(&[], false));
+   |                ------ immutable borrow occurs here
+...
+11 |     pipeline.run(&mut module, None, &PassOpts::new()).unwrap();
+   |                  ^^^^^^^^^^^ mutable borrow occurs here
+12 |     println!("{func}");
+   |                ---- immutable borrow later used here

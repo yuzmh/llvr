@@ -257,7 +257,7 @@ impl<'a> LtoModule<'a> {
         unsafe { lto_module_has_ctor_dtor(self.raw) != 0 }
     }
 
-    /// Reports whether it has a summary for [`ThinCodeGen`].
+    /// Reports whether it has a summary for [`ThinCodeGen`](crate::ThinCodeGen).
     pub fn is_thin(&self) -> bool {
         // SAFETY: the module is valid.
         unsafe { lto_module_is_thinlto(self.raw) != 0 }

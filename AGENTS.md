@@ -1,22 +1,53 @@
 # LLVR conventions
 
-LLVR is LLVM-C (LLVM 23) as a native Rust library. It never depends on Buul.
+LLVR is LLVM 23 as a native Rust library. It is general-purpose: it knows no
+language, compute framework or application, and never depends on Buul. It should
+feel like LLVM designed for Rust, not like C bindings.
 
-- Bindings come from `llvm-sys` only. No C++ shims, no Inkwell, no MLIR.
-- Everything is in English. Short natural names, standard Rust casing.
-- One responsibility per file, at most 1,000 lines. `lib.rs` holds only
-  declarations, re-exports and crate documentation.
-- Handles are `Copy`, one pointer wide, and tied to their owner by lifetime.
-  No allocation, reference count or dynamic dispatch around a handle.
+## Architecture
+
+- `src/llvr` is the facade: re-exports and crate documentation only. Users
+  depend on it alone. Each component is a module behind a feature of the same
+  name, and its main types are also exported at the root.
+- `src/core` owns the shared types. Other crates depend on it, never the other
+  way round, and never define a handle twice.
+- A new part of LLVM-C goes to the crate that fits best. A new crate needs a
+  concrete reason, such as a library that not everyone has.
+- Bindings come from `llvm-sys` only; `fix.rs` corrects its mistakes. No Inkwell,
+  no MLIR. The bridge to LLD, behind `lld-embed`, is the only C++, because LLD has
+  no C interface.
+- Versions and lints are set once, in the root `Cargo.toml`.
+
+## Style
+
+- Everything is in English. Short natural names, standard Rust casing, no `get_`:
+  `ctx`, `ty`, `val`, `func`, `inst`, `block`, `meta`, `buf`.
+- One responsibility per file, at most 1,000 lines, singular names. No `utils`.
+  `lib.rs` holds declarations, re-exports and documentation; a crate of a single
+  small file may hold its code there.
+- Imports stand at the top of the file, with one `use` for each crate:
+  `use crate::{Context, kind::Opcode};`.
+- Private by default.
+
+## Safety
+
+- Handles are `Copy`, one pointer wide unless they must carry their context, and
+  tied to their owner by lifetime. No allocation, reference count or dynamic
+  dispatch around a handle.
 - Safe functions enforce what release builds of LLVM do not check. Whatever may
   delete IR takes `&mut Module`, or is `unsafe` with a `# Safety` section.
 - Every `unsafe` block has a `SAFETY` comment. Every public item is documented.
-- Tests live in `tests/`, benchmarks in `benches/`, Typst documents in `doc/`.
-- Every LLVM-C function is covered, or listed with its Rust equivalent. The
-  coverage test compares names and signatures with the installed headers.
+
+## Tests
+
+- Tests live in the `tests/` of their crate, benchmarks in `benches/`, Typst
+  documents in `doc/`. `src/llvr/tests/fail` holds programs that must not compile.
+- Every LLVM-C function is called, or listed in `src/llvr/tests/coverage/table.rs`
+  with its Rust equivalent or the reason why it is not needed.
 
 Before committing:
 
-    cargo fmt --check
-    cargo clippy --all-targets --all-features
-    cargo test --all-features
+    cargo +nightly fmt -- --config imports_granularity=Crate
+    cargo clippy --workspace --all-targets --all-features
+    cargo test --workspace --all-features
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps

@@ -73,7 +73,7 @@ impl<'m> Record<'m> {
     /// # Safety
     ///
     /// The record must have more than `idx` location operands. LLVM-C cannot
-    /// count them; records made by [`DiBuilder`](crate::DiBuilder) have one.
+    /// count them; records made by `llvr::DiBuilder` have one.
     pub unsafe fn value(self, idx: u32) -> Option<Value<'m>> {
         // SAFETY: the kind is checked and the caller checked the index. The
         // result is null if the value was deleted.

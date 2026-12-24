@@ -94,3 +94,8 @@ pub use llvr_target::{
     self as target, ByteOrder, CodeGenLevel, CodeModel, FileType, GlobalIselAbort, Layout,
     MachineOpts, RelocModel, Target, TargetMachine,
 };
+
+/// Compiles the examples of the README.
+#[cfg(all(doctest, feature = "default"))]
+#[doc = include_str!("../../../README.md")]
+struct Readme;

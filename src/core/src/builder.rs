@@ -30,7 +30,7 @@ pub use cache::invalidate;
 /// Every method checks what release builds of LLVM do not: the operand types,
 /// and that each operand belongs to the current function or module. Violations
 /// panic. Semantic rules that only affect the validity of the IR, such as
-/// dominance, are left to [`Module::verify`].
+/// dominance, are left to the verifier of `llvr::ana`.
 ///
 /// Constant operands fold, so a result is a [`Value`] and not always an
 /// instruction. Use [`Value::as_inst`] to set flags or metadata.

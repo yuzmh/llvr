@@ -90,7 +90,7 @@ pub fn has_objc_category(bytes: &[u8]) -> bool {
 ///
 /// Options are global and unsynchronized: no other thread may use LLVM during
 /// the call, which may only happen once, and not together with
-/// [`CodeGen::set_options`]. An invalid option terminates the process.
+/// [`CodeGen::set_options`](crate::CodeGen::set_options). An invalid option terminates the process.
 pub unsafe fn set_options(options: &[&str]) {
     // SAFETY: guaranteed by the caller. LLVM only reads the array.
     locked(|| {
