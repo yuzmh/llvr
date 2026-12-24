@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/yuzmh/llvr/actions/workflows/ci.yml/badge.svg)](https://github.com/yuzmh/llvr/actions/workflows/ci.yml)
 
-LLVM for Rust. LLVR covers the whole C interface of LLVM 23 with methods,
-enumerations, iterators and lifetimes, at the cost of the same calls from C.
+LLVR is an idiomatic Rust interface to LLVM 23: IR, passes, code generation, ORC JIT,
+LLD and LTO.
 
 ```rust
 use llvr::{Builder, Context, LLJIT, Module, SafeModule, Verify};
@@ -37,24 +37,38 @@ fn main() -> llvr::Result<()> {
 
 ## Installation
 
-LLVR needs Rust 1.95 and LLVM 23 with its headers.
-
-```toml
-[dependencies]
-llvr = { git = "https://github.com/yuzmh/llvr" }
-```
+LLVR requires Rust 1.95 and LLVM 23 with its headers:
+`cargo add --git https://github.com/yuzmh/llvr llvr`
 
 If the first `llvm-config` in `PATH` belongs to another version, set
 `LLVM_SYS_231_PREFIX` to the prefix of LLVM 23, such as `/usr`.
 
-## Features
+## Modules
 
-Every component is a module behind a feature of the same name: `ir`, `bit`, `ana`,
-`pass`, `target`, `link`, `lld`, `obj`, `dbg`, `exec`, `orc`, `disasm` and `remark` are
-on by default. `lto` needs libLTO, `lld-embed` needs the headers of LLD and a C++
-compiler, and `full` has everything.
+The crate root exports the types that build IR, such as `Context`, `Module`, `Builder`,
+`Type`, `Value` and `Function`. Each module has a Cargo feature of the same name.
 
-`cargo doc --open` shows the documentation, with an example for each component.
+| Module   | Purpose                           | Main items                            |
+| -------- | --------------------------------- | ------------------------------------- |
+| `ir`     | Parse textual IR                  | `parse`, `parse_buffer`, `llvm!`      |
+| `bit`    | Read and write bitcode            | `read`, `read_lazy`, `write`          |
+| `ana`    | Verify IR                         | `Verify`                              |
+| `pass`   | Optimize                          | `Pipeline`, `PassOpts`, `Level`       |
+| `target` | Generate code                     | `TargetMachine`, `Target`, `Layout`   |
+| `link`   | Link modules                      | `link`                                |
+| `lld`    | Link programs with LLD            | `Linker`, `Flavor`                    |
+| `obj`    | Read object files                 | `Binary`, `Section`, `Symbol`         |
+| `dbg`    | Emit debug information            | `DiBuilder`, `Subprogram`             |
+| `orc`    | Compile just in time              | `LLJIT`, `SafeModule`, `Generator`    |
+| `exec`   | Run with MCJIT or the interpreter | `Engine`, `GenericValue`              |
+| `disasm` | Disassemble                       | `Disasm`, `Symbolizer`                |
+| `remark` | Read optimization remarks         | `Parser`, `Remark`                    |
+| `lto`    | Optimize across modules           | `LtoModule`, `CodeGen`, `ThinCodeGen` |
+
+All features are on by default except `lto`, which requires libLTO, and `lld-embed`,
+which runs LLD inside the process and requires its libraries, its headers and a C++
+compiler. `full` enables everything. `cargo doc --open` shows the documentation, with an
+example for each module.
 
 ## License
 

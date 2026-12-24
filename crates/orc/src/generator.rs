@@ -133,6 +133,8 @@ impl<'j> Generator<'j> {
 
     /// Finds the symbols of this process that a filter accepts.
     ///
+    /// The filter gets linker names, as [`LLJIT::mangle`] makes them.
+    ///
     /// # Errors
     ///
     /// Fails if the process cannot be searched.
@@ -157,6 +159,8 @@ impl<'j> Generator<'j> {
     }
 
     /// Finds the symbols of a dynamic library that a filter accepts.
+    ///
+    /// The filter gets linker names, as [`LLJIT::mangle`] makes them.
     ///
     /// # Contract
     ///

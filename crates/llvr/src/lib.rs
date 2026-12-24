@@ -31,6 +31,10 @@
 //! needs libLTO, and `lld-embed`, which needs a C++ compiler and the library of
 //! LLD.
 //!
+//! On Windows, LLVM is linked statically. Its official archive also needs zlib,
+//! zstd, libxml2 and `-C target-feature=+crt-static`. The file
+//! `.github/actions/llvm/action.yml` in the repository shows how to provide them.
+//!
 //! # Where to start
 //!
 //! | To | Use |

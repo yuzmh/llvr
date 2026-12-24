@@ -58,13 +58,13 @@ error[E0277]: `(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)` cannot be s
   |     required by a bound introduced by this call
   |
   = help: the trait `Sync` is not implemented for `(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)`
-  = note: required for `std::ptr::Unique<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>` to implement `Sync`
+  = note: required for `boxed::BoxRaw<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>` to implement `Sync`
 note: required because it appears within the type `Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>`
  --> $RUST/alloc/src/boxed.rs
   |
   | pub struct Box<
   |            ^^^
-  = note: required for `std::ptr::Unique<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>` to implement `Sync`
+  = note: required for `boxed::BoxRaw<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>` to implement `Sync`
 note: required because it appears within the type `Box<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>`
  --> $RUST/alloc/src/boxed.rs
   |

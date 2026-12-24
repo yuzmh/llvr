@@ -305,11 +305,13 @@ fn replaces_units() {
 #[test]
 fn generates_missing_symbols() {
     let jit = LLJIT::new().unwrap();
-    let generator = Generator::new(&jit, |request| {
+    let prefix = jit.global_prefix();
+    let generator = Generator::new(&jit, move |request| {
         assert!(request.names.iter().all(|(_, required)| *required));
 
         for (name, _) in &request.names {
             let name = name.as_str();
+            let name = prefix.map_or(name, |p| name.strip_prefix(p).unwrap());
 
             if let Some(n) = name.strip_prefix('n').and_then(|n| n.parse().ok()) {
                 request.dylib.add_module(constant(name, n))?;
@@ -357,7 +359,8 @@ fn suspends_lookups() {
 #[test]
 fn searches_the_process() {
     let jit = LLJIT::new().unwrap();
-    let lib = Generator::process(&jit, |name| name.as_str() == "abs").unwrap();
+    let abs = jit.mangle("abs").to_string();
+    let lib = Generator::process(&jit, move |name| name.as_str() == abs).unwrap();
     jit.main().attach(lib);
 
     let abs = jit.get::<extern "C" fn(i32) -> i32>("abs").unwrap();
