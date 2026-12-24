@@ -280,7 +280,7 @@ impl<'a> LtoInput<'a> {
     ///
     /// # Errors
     ///
-    /// Fails if the bytes are not valid bitcode.
+    /// Fails if the bytes are not valid bitcode, or have no data layout.
     pub fn new(bytes: &'a [u8], path: &str) -> Result<Self> {
         let path = owned(path);
 

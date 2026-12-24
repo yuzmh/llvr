@@ -98,6 +98,8 @@ fn describes_modules() {
     assert_eq!(lto::api_version(), 30);
     assert!(lto::runtime_symbols().all(|s| !s.is_empty()));
 
+    assert!(LtoInput::new(&a, "no layout").is_err());
+    let a = thin(A);
     let input = LtoInput::new(&a, "a").unwrap();
     assert_eq!(input.libraries().count(), 0);
 }
