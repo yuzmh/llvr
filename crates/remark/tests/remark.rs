@@ -1,6 +1,11 @@
 //! Reading of remarks.
 
-use llvr_remark::{Kind, Parser};
+use llvr_remark::{Kind, Parser, version};
+
+#[test]
+fn has_a_version() {
+    assert_eq!(version(), 1);
+}
 
 #[test]
 fn remarks() {

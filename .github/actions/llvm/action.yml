@@ -18,6 +18,8 @@ runs:
           llvm-23-dev llvm-23-linker-tools lld-23 liblld-23-dev
         echo "LLVM_SYS_231_PREFIX=/usr/lib/llvm-23" >> "$GITHUB_ENV"
         echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+        # The loader does not know the folder of libLTO.
+        echo "LD_LIBRARY_PATH=/usr/lib/llvm-23/lib" >> "$GITHUB_ENV"
 
     - if: runner.os == 'macOS'
       shell: bash

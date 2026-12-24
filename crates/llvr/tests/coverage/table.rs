@@ -117,6 +117,10 @@ pub const UNUSED: &[(Reason, List)] = &[
                 "LLVMPositionBuilderBeforeDbgRecords",
                 "Builder::before_records and at_end",
             ),
+            (
+                "LLVMRemarkVersion",
+                "remark::version, as libLLVM lacks the function",
+            ),
             ("LLVMSetIsInBounds", "Instruction::set_gep_flags"),
             ("LLVMSetTailCall", "Instruction::set_tail_kind"),
             ("LLVMSetThreadLocal", "Global::set_thread_local"),

@@ -7,10 +7,10 @@ use llvr_core::{Error, Result, raw::ctext};
 
 use crate::Remark;
 
-/// Returns the version of the remark library.
+/// Returns the version of the interface to remarks.
 pub fn version() -> u32 {
-    // SAFETY: always valid.
-    unsafe { LLVMRemarkVersion() }
+    // Only libRemarks has the function that returns it.
+    REMARKS_API_VERSION
 }
 
 /// Reads remarks that LLVM has serialized.
