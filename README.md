@@ -12,11 +12,14 @@ fn main() -> llvr::Result<()> {
     let module = SafeModule::new(Context::new(), |ctx| {
         let module = Module::new(ctx, "example");
         let ty = ctx.i32();
-        let f = module.add_func("add", ty.func(&[ty, ty], false));
 
-        let mut b = Builder::new(&module);
-        b.at_end(f.append_block("entry"));
-        b.ret(b.add(f.param(0)?, f.param(1)?, "sum"));
+        {
+            let f = module.add_func("add", ty.func(&[ty, ty], false));
+            let mut b = Builder::new(&module);
+            b.at_end(f.append_block("entry"));
+            b.ret(b.add(f.param(0)?, f.param(1)?, "sum"));
+        }
+
         module.verify()?;
 
         Ok(module)
