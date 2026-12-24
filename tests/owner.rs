@@ -1,6 +1,6 @@
 //! Ownership of operands.
 
-use ollvm::{Builder, Context, Module};
+use llvr::{Builder, Context, Module};
 
 #[test]
 #[should_panic(expected = "belongs to another function")]

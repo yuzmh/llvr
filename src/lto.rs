@@ -4,8 +4,8 @@
 //! compiles them separately, but imports functions between them.
 //!
 //! ```
-//! use ollvm::lto::CodeGen;
-//! use ollvm::{Context, Module};
+//! use llvr::lto::CodeGen;
+//! use llvr::{Context, Module};
 //!
 //! let ctx = Context::new();
 //! let mut a = Module::parse_str(&ctx, "declare i32 @g()\ndefine i32 @f() {\n  \
@@ -13,7 +13,7 @@
 //! let mut b = Module::parse_str(&ctx, "define i32 @g() {\n  ret i32 1\n}")?;
 //!
 //! for m in [&mut a, &mut b] {
-//!     m.set_triple(&ollvm::Target::default_triple());
+//!     m.set_triple(&llvr::Target::default_triple());
 //! }
 //!
 //! let mut cg = CodeGen::new()?;
@@ -21,7 +21,7 @@
 //! cg.add(cg.module(&b.bitcode(), "b.bc")?)?;
 //! cg.preserve("f");
 //! assert!(cg.compile()?.starts_with(b"\x7fELF") || !cfg!(target_os = "linux"));
-//! # Ok::<_, ollvm::Error>(())
+//! # Ok::<_, llvr::Error>(())
 //! ```
 //!
 //! libLTO reports errors through one global string. A global lock therefore

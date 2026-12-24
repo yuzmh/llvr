@@ -1,6 +1,6 @@
 //! Metadata, comdats, classes and process state.
 
-use ollvm::{
+use llvr::{
     Builder, Class, ComdatKind, Context, FlagBehavior, IntPred, Md, MdKind, Module, TempMd,
 };
 
@@ -113,13 +113,13 @@ fn classes() {
 
 #[test]
 fn process() {
-    assert_eq!(ollvm::rt::version().0, 23);
-    assert!(ollvm::rt::is_multithreaded());
-    assert!(ollvm::rt::find_symbol("no_such_symbol_exists").is_none());
+    assert_eq!(llvr::rt::version().0, 23);
+    assert!(llvr::rt::is_multithreaded());
+    assert!(llvr::rt::find_symbol("no_such_symbol_exists").is_none());
     // SAFETY: the address is only compared.
-    unsafe { ollvm::rt::add_symbol("ollvm_test_symbol", 64 as *mut _) };
+    unsafe { llvr::rt::add_symbol("llvr_test_symbol", 64 as *mut _) };
     assert_eq!(
-        ollvm::rt::find_symbol("ollvm_test_symbol")
+        llvr::rt::find_symbol("llvr_test_symbol")
             .unwrap()
             .addr()
             .get(),

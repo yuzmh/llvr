@@ -1,9 +1,9 @@
 //! Objects, disassembly, remarks and hashes.
 
-use ollvm::disasm::{DisasmOpts, Operand, OperandAt, Reference, Symbolizer, Term};
-use ollvm::object::BinaryKind;
-use ollvm::remark::{RemarkKind, RemarkParser};
-use ollvm::{
+use llvr::disasm::{DisasmOpts, Operand, OperandAt, Reference, Symbolizer, Term};
+use llvr::object::BinaryKind;
+use llvr::remark::{RemarkKind, RemarkParser};
+use llvr::{
     Binary, Buffer, Builder, Context, Disasm, FileType, Machine, MachineOpts, Module, Target,
     blake3,
 };

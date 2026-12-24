@@ -1,6 +1,6 @@
 //! Intrinsics.
 
-use ollvm::{Builder, Context, Linkage, Module, intrinsic};
+use llvr::{Builder, Context, Linkage, Module, intrinsic};
 
 const TABLE: &str = include_str!("../src/intrinsic/table.txt");
 

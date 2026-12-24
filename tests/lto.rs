@@ -6,12 +6,12 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 
-use ollvm::lto::{
+use llvr::lto::{
     self, Cache, CodeGen, Definition, LtoInput, LtoModule, Permissions, PicModel, Scope,
     ThinCodeGen,
 };
-use ollvm::object::BinaryKind;
-use ollvm::{Binary, Buffer, Context, Machine, Module, Target};
+use llvr::object::BinaryKind;
+use llvr::{Binary, Buffer, Context, Machine, Module, Target};
 
 const A: &str = "declare i32 @g()
 @data = global i32 3
@@ -118,7 +118,7 @@ fn merges_modules() {
     cg.preserve("f");
     cg.optimize().unwrap();
 
-    let path = std::env::temp_dir().join(format!("ollvm-merged-{}.bc", std::process::id()));
+    let path = std::env::temp_dir().join(format!("llvr-merged-{}.bc", std::process::id()));
     cg.write_merged(path.to_str().unwrap()).unwrap();
     let ctx = Context::new();
     let merged =
@@ -154,7 +154,7 @@ fn reports_errors() {
     cg.on_diagnostic(move |severity, msg| seen.borrow_mut().push((severity, msg.to_owned())));
     cg.add(cg.module(&b, "b").unwrap()).unwrap();
     assert!(cg.add(cg.module(&b, "b").unwrap()).is_err());
-    assert_eq!(list.borrow()[0].0, ollvm::Severity::Error);
+    assert_eq!(list.borrow()[0].0, llvr::Severity::Error);
     assert!(list.borrow()[0].1.contains('g'));
     assert!(cg.module(b"nonsense", "bad").is_err());
 }
@@ -170,7 +170,7 @@ fn rejects_foreign_modules() {
 #[test]
 fn compiles_thinly() {
     let (a, b, plain) = (thin(A), thin(B), bitcode(B));
-    let dir = std::env::temp_dir().join(format!("ollvm-cache-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("llvr-cache-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
 
     let configure = || {

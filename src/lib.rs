@@ -1,9 +1,9 @@
 //! LLVM-C as a native Rust library.
 //!
 //! ```
-//! use ollvm::{Builder, Context, Module};
+//! use llvr::{Builder, Context, Module};
 //!
-//! fn main() -> ollvm::Result<()> {
+//! fn main() -> llvr::Result<()> {
 //!     let ctx = Context::new();
 //!     let module = Module::new(&ctx, "example");
 //!     let mut b = Builder::new(&module);

@@ -2,15 +2,15 @@
 
 use std::process::Command;
 
-const CHILD: &str = "OLLVM_FATAL_CHILD";
+const CHILD: &str = "LLVR_FATAL_CHILD";
 
 #[test]
 fn handler_sees_the_reason() {
     if std::env::var_os(CHILD).is_some() {
-        ollvm::rt::on_fatal(|_| eprintln!("replaced"));
-        ollvm::rt::on_fatal(|reason| eprintln!("handler: {reason}"));
+        llvr::rt::on_fatal(|_| eprintln!("replaced"));
+        llvr::rt::on_fatal(|reason| eprintln!("handler: {reason}"));
         // SAFETY: the string is valid; LLVM rejects it with a fatal error.
-        unsafe { ollvm::sys::target::LLVMCreateTargetData(c"bogus".as_ptr()) };
+        unsafe { llvr::sys::target::LLVMCreateTargetData(c"bogus".as_ptr()) };
         return;
     }
 

@@ -12,7 +12,7 @@ use std::time::Instant;
 use llvm_sys::core::*;
 use llvm_sys::prelude::*;
 use llvm_sys::{LLVMTypeKind, LLVMValueKind};
-use ollvm::{Builder, Context, Func, GepFlags, IntPred, Module};
+use llvr::{Builder, Context, Func, GepFlags, IntPred, Module};
 
 /// Repetitions of the instruction sequence in one function.
 const LEN: usize = 200;
@@ -345,7 +345,7 @@ fn main() {
         ("+ both, 16 cached", |s, n| s.raw_arith::<Cached<16>>(n)),
         ("+ both, 64 cached", |s, n| s.raw_arith::<Cached<64>>(n)),
         ("+ both, 256 cached", |s, n| s.raw_arith::<Cached<256>>(n)),
-        ("ollvm", |s, n| s.arith(n)),
+        ("llvr", |s, n| s.arith(n)),
     ];
 
     println!("nanoseconds for each instruction, {SAMPLES} samples");
@@ -354,14 +354,14 @@ fn main() {
 
     let memory: &[Case] = &[
         ("llvm-sys", |s, n| s.raw_memory(n)),
-        ("ollvm", |s, n| s.memory(n)),
+        ("llvr", |s, n| s.memory(n)),
     ];
     compare("memory, unnamed", 5, "", memory);
     compare("memory, named", 5, "value", memory);
 
     let calls: &[Case] = &[
         ("llvm-sys", |s, n| s.raw_calls(n)),
-        ("ollvm", |s, n| s.calls(n)),
+        ("llvr", |s, n| s.calls(n)),
     ];
     compare("calls, unnamed", 1, "", calls);
 }

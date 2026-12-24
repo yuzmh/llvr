@@ -1,10 +1,10 @@
 //! Debug information.
 
-use ollvm::di::{
+use llvr::di::{
     Bits, Checksum, Decl, DiFlags, Encoding, GlobalVar, Lang, MacroKind, Place, Subprogram,
     TypeOpts, Unit, version,
 };
-use ollvm::{Builder, Context, DbgKind, DiBuilder, FlagBehavior, Md, MdKind, Module};
+use llvr::{Builder, Context, DbgKind, DiBuilder, FlagBehavior, Md, MdKind, Module};
 
 const STRUCTURE: u32 = 0x13;
 
@@ -18,7 +18,7 @@ fn describes_a_function() {
     {
         let di = DiBuilder::new(&module);
         let file = di.file("main.x", "/src");
-        let unit = di.unit(Unit::new(Lang::C, file, "ollvm"));
+        let unit = di.unit(Unit::new(Lang::C, file, "llvr"));
         let int = di.basic_type("int", 32, Encoding::Signed, DiFlags::NONE);
         let decl = |scope, name, line| Decl {
             scope: Some(scope),
@@ -103,7 +103,7 @@ fn types() {
     let sum = "d41d8cd98f00b204e9800998ecf8427e";
     let file = di.file_with_checksum("a.x", "/", (Checksum::Md5, sum), "text");
     assert_eq!((file.source(), file.dir()), (Some("text"), Some("/")));
-    let unit = di.unit(Unit::new(Lang::Rust, file, "ollvm"));
+    let unit = di.unit(Unit::new(Lang::Rust, file, "llvr"));
     let decl = |name| Decl {
         scope: Some(unit),
         name,

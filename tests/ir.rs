@@ -1,6 +1,6 @@
 //! Construction, inspection and transformation of IR.
 
-use ollvm::{
+use llvr::{
     Builder, Context, FastMath, FileType, GepFlags, IntPred, Level, Machine, MachineOpts, Module,
     Op, PassOpts, Pipeline, Target,
 };
@@ -202,9 +202,9 @@ mod misuse {
 #[test]
 fn parses_inline_text() {
     let ctx = Context::new();
-    let module = ollvm::llvm!(&ctx, "define void @f() {\n  ret void\n}").unwrap();
+    let module = llvr::llvm!(&ctx, "define void @f() {\n  ret void\n}").unwrap();
     assert!(module.func("f").is_some());
 
-    let error = ollvm::llvm!(&ctx, "define nonsense").unwrap_err();
+    let error = llvr::llvm!(&ctx, "define nonsense").unwrap_err();
     assert!(error.message().contains(file!()), "{error}");
 }

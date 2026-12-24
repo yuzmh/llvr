@@ -37,8 +37,8 @@ pub struct Module<'c> {
 /// call, which errors therefore mention. Nothing is checked at compile time.
 ///
 /// ```
-/// let ctx = ollvm::Context::new();
-/// let module = ollvm::llvm!(
+/// let ctx = llvr::Context::new();
+/// let module = llvr::llvm!(
 ///     &ctx,
 ///     r#"
 ///     define i32 @add(i32 %x, i32 %y) {
@@ -49,7 +49,7 @@ pub struct Module<'c> {
 /// )?;
 ///
 /// assert!(module.func("add").is_some());
-/// # Ok::<_, ollvm::Error>(())
+/// # Ok::<_, llvr::Error>(())
 /// ```
 ///
 /// # Errors

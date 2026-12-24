@@ -1,6 +1,6 @@
 //! Attributes.
 
-use ollvm::{At, Attr, Builder, Context, Module};
+use llvr::{At, Attr, Builder, Context, Module};
 
 #[test]
 fn functions_and_calls() {

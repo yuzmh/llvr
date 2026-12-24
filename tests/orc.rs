@@ -3,11 +3,11 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
-use ollvm::orc::{
+use llvr::orc::{
     Dump, Generator, Jit, Layer, Lazy, LookupKind, MachineBuilder, Materializer, Name,
     Responsibility, SafeModule, SymbolFlags, Unit,
 };
-use ollvm::{Buffer, Context, Error, FileType, Machine, Module, PassOpts, Result};
+use llvr::{Buffer, Context, Error, FileType, Machine, Module, PassOpts, Result};
 
 type Nullary = extern "C" fn() -> i32;
 
@@ -435,7 +435,7 @@ fn transforms_modules_and_objects() {
 
 #[test]
 fn dumps_objects() {
-    let dir = std::env::temp_dir().join(format!("ollvm-orc-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("llvr-orc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.to_str().unwrap();
 
@@ -470,7 +470,7 @@ fn selects_layers() {
             assert!(!triple.is_empty());
             let mut layer = Layer::dyld(s, true);
 
-            if let Some(gdb) = ollvm::engine::JitListener::gdb() {
+            if let Some(gdb) = llvr::engine::JitListener::gdb() {
                 layer.listen(gdb).unwrap();
             }
 

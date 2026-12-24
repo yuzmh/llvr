@@ -1,6 +1,6 @@
 //! Registration of targets.
 
-use ollvm::{Machine, MachineOpts, Target};
+use llvr::{Machine, MachineOpts, Target};
 
 #[test]
 fn registers_single_targets() {

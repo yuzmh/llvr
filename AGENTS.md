@@ -1,6 +1,6 @@
-# Ollvm conventions
+# LLVR conventions
 
-Ollvm is LLVM-C (LLVM 23) as a native Rust library. It never depends on Buul.
+LLVR is LLVM-C (LLVM 23) as a native Rust library. It never depends on Buul.
 
 - Bindings come from `llvm-sys` only. No C++ shims, no Inkwell, no MLIR.
 - Everything is in English. Short natural names, standard Rust casing.

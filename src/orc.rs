@@ -3,8 +3,8 @@
 //! [`Jit`] compiles modules when their symbols are first looked up:
 //!
 //! ```
-//! use ollvm::orc::{Jit, SafeModule};
-//! use ollvm::{Builder, Context, Module};
+//! use llvr::orc::{Jit, SafeModule};
+//! use llvr::{Builder, Context, Module};
 //!
 //! let module = SafeModule::new(Context::new(), |ctx| {
 //!     let module = Module::new(ctx, "m");
@@ -25,7 +25,7 @@
 //! // SAFETY: the type is that of `double`, which has no undefined behavior.
 //! let double = unsafe { jit.get::<extern "C" fn(i32) -> i32>("double")? };
 //! assert_eq!(double(21), 42);
-//! # Ok::<_, ollvm::Error>(())
+//! # Ok::<_, llvr::Error>(())
 //! ```
 //!
 //! Adding and compiling code is safe. Running it is not, which is why

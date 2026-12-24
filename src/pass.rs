@@ -29,7 +29,7 @@ pub enum Level {
 /// A pass pipeline in LLVM's textual format, built from typed parts.
 ///
 /// ```
-/// use ollvm::{Level, Pipeline};
+/// use llvr::{Level, Pipeline};
 ///
 /// let pipe = Pipeline::new()
 ///     .func(["sroa", "instcombine"])

@@ -3,7 +3,7 @@
 //! The constants name every intrinsic, those of targets in one module each:
 //!
 //! ```
-//! use ollvm::{Context, Module, intrinsic};
+//! use llvr::{Context, Module, intrinsic};
 //!
 //! let ctx = Context::new();
 //! let module = Module::new(&ctx, "m");
@@ -13,7 +13,7 @@
 //!
 //! let same = module.intrinsic("llvm.sqrt", &[ctx.f32()])?;
 //! assert_eq!(same, sqrt);
-//! # Ok::<_, ollvm::Error>(())
+//! # Ok::<_, llvr::Error>(())
 //! ```
 //!
 //! They are plain strings, so names computed at run time work as well.

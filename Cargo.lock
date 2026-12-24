@@ -51,7 +51,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ollvm"
+name = "llvr"
 version = "0.1.0"
 dependencies = [
  "llvm-sys",

@@ -4,8 +4,8 @@ use std::alloc::Layout;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use ollvm::engine::{Engine, EngineOpts, Generic, MemoryManager};
-use ollvm::{Context, Error, Module, Result};
+use llvr::engine::{Engine, EngineOpts, Generic, MemoryManager};
+use llvr::{Context, Error, Module, Result};
 
 const CODE: &str = "@count = global i32 5
 @llvm.global_ctors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 1, ptr @init, ptr null }]
@@ -201,11 +201,11 @@ fn uses_custom_memory() {
     assert_eq!(dropped.load(Ordering::Relaxed), 1);
 
     let shared = dropped.clone();
-    let jit = ollvm::orc::Jit::builder()
+    let jit = llvr::orc::Jit::builder()
         .layer(move |s, _| {
             let dropped = shared.clone();
 
-            ollvm::orc::Layer::dyld_with(s, move || Pages {
+            llvr::orc::Layer::dyld_with(s, move || Pages {
                 list: Vec::new(),
                 dropped: dropped.clone(),
                 fail: false,
@@ -215,7 +215,7 @@ fn uses_custom_memory() {
         .unwrap();
     let module = module(&ctx);
     jit.main()
-        .add_module(ollvm::orc::SafeModule::copy(&module).unwrap())
+        .add_module(llvr::orc::SafeModule::copy(&module).unwrap())
         .unwrap();
 
     // SAFETY: as above.
