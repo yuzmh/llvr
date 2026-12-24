@@ -19,11 +19,11 @@ pub struct Record<'m> {
 impl<'m> Record<'m> {
     /// Wraps a raw record.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid record of `ctx` that outlives the inferred
     /// lifetime.
-    pub unsafe fn from_raw(raw: LLVMDbgRecordRef, ctx: LLVMContextRef) -> Self {
+    pub fn from_raw(raw: LLVMDbgRecordRef, ctx: LLVMContextRef) -> Self {
         Self {
             raw,
             ctx,
@@ -70,11 +70,11 @@ impl<'m> Record<'m> {
 
     /// Returns one location operand of a variable.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The record must have more than `idx` location operands. LLVM-C cannot
     /// count them; records made by `llvr::DiBuilder` have one.
-    pub unsafe fn value(self, idx: u32) -> Option<Value<'m>> {
+    pub fn value(self, idx: u32) -> Option<Value<'m>> {
         // SAFETY: the kind is checked and the caller checked the index. The
         // result is null if the value was deleted.
         self.is_var()

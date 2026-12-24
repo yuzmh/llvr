@@ -8,7 +8,7 @@ use crate::error::{Result, fail, with_cstr};
 
 /// An immutable byte buffer owned by LLVM.
 ///
-/// Creating one copies its contents, except with the unsafe [`Buffer::borrow`].
+/// Creating one copies its contents, except with [`Buffer::borrow`].
 pub struct Buffer {
     raw: LLVMMemoryBufferRef,
 }
@@ -36,11 +36,11 @@ impl Buffer {
 
     /// Wraps bytes without copying them.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The bytes must not change or move while the buffer exists. If LLVM
     /// parses text from it, a NUL must follow the last byte.
-    pub unsafe fn borrow(bytes: &[u8], name: &str) -> Self {
+    pub fn borrow(bytes: &[u8], name: &str) -> Self {
         // SAFETY: the caller keeps the bytes valid. LLVM copies the name.
         with_cstr(name, |p| unsafe {
             Self::from_raw(LLVMCreateMemoryBufferWithMemoryRange(
@@ -54,14 +54,14 @@ impl Buffer {
 
     /// Reads a file, which LLVM may map instead of copying.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The file must not change while the buffer exists.
     ///
     /// # Errors
     ///
     /// Fails if the file cannot be read.
-    pub unsafe fn open(path: impl AsRef<Path>) -> Result<Self> {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref().to_string_lossy();
         let (mut raw, mut msg) = (std::ptr::null_mut(), std::ptr::null_mut());
 
@@ -95,11 +95,11 @@ impl Buffer {
 
     /// Takes ownership of a raw buffer.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid buffer that nothing else disposes, and its
     /// contents must not change.
-    pub unsafe fn from_raw(raw: LLVMMemoryBufferRef) -> Self {
+    pub fn from_raw(raw: LLVMMemoryBufferRef) -> Self {
         Self { raw }
     }
 

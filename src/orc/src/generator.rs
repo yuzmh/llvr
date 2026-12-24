@@ -37,11 +37,11 @@ extern "C" fn filter(data: *mut c_void, name: LLVMOrcSymbolStringPoolEntryRef) -
 impl<'j> Generator<'j> {
     /// Takes ownership of a raw generator.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid generator that nothing else disposes, and that only
     /// refers to `jit`.
-    pub unsafe fn from_raw(raw: LLVMOrcDefinitionGeneratorRef, jit: &'j LLJIT) -> Self {
+    pub fn from_raw(raw: LLVMOrcDefinitionGeneratorRef, jit: &'j LLJIT) -> Self {
         Self {
             raw,
             jit: jit.as_raw(),
@@ -158,14 +158,14 @@ impl<'j> Generator<'j> {
 
     /// Finds the symbols of a dynamic library that a filter accepts.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// Loading the library must be sound: this runs its initializers.
     ///
     /// # Errors
     ///
     /// Fails if the library cannot be loaded.
-    pub unsafe fn library(
+    pub fn library(
         jit: &'j LLJIT,
         path: &str,
         accept: impl Fn(&Name<'_>) -> bool + Send + Sync + 'static,
@@ -260,10 +260,10 @@ impl Request<'_> {
     ///
     /// The generator must return success afterwards: an error is ignored.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The result must be resumed or dropped before the JIT is.
-    pub unsafe fn suspend(self) -> Suspended {
+    pub fn suspend(self) -> Suspended {
         // SAFETY: the pointer is valid during the callback, which `self` cannot
         // outlive. Null tells LLVM that the state has moved.
         unsafe { Suspended(std::ptr::replace(self.state, std::ptr::null_mut())) }

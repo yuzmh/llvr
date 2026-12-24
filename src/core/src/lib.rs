@@ -2,6 +2,25 @@
 //!
 //! Use the crate `llvr`, which joins this one with the components that build on
 //! it.
+//!
+//! ```
+//! use llvr_core::{Builder, Context, IntPred, Module};
+//!
+//! let ctx = Context::new();
+//! let module = Module::new(&ctx, "m");
+//! let i32 = ctx.i32();
+//! let f = module.add_func("max", i32.func(&[i32, i32], false));
+//! let (x, y) = (f.param(0)?, f.param(1)?);
+//!
+//! let mut b = Builder::new(&module);
+//! b.at_end(f.append_block("entry"));
+//! let more = b.icmp(IntPred::Sgt, x, y, "more");
+//! b.ret(b.select(more, x, y, "max"));
+//!
+//! let names: Vec<_> = f.blocks().flat_map(|bb| bb.insts()).map(|i| i.op()).collect();
+//! assert_eq!(names.len(), 3);
+//! # Ok::<_, llvr_core::Error>(())
+//! ```
 
 #[macro_use]
 mod kind;

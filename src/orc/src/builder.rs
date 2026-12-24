@@ -136,8 +136,7 @@ impl LLJITBuilder {
             Error::check(LLVMOrcCreateLLJIT(&mut raw, builder))?;
         }
 
-        // SAFETY: the JIT is owned.
-        Ok(unsafe { LLJIT::from_raw(raw) })
+        Ok(LLJIT::from_raw(raw))
     }
 }
 

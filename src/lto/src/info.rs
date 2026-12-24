@@ -43,8 +43,7 @@ pub fn runtime_symbols() -> impl Iterator<Item = &'static str> {
         std::slice::from_raw_parts(raw, len)
     });
 
-    // SAFETY: as above.
-    list.iter().map(|p| unsafe { ctext(*p) })
+    list.iter().map(|p| ctext(*p))
 }
 
 /// Reports whether the bytes are bitcode, optionally only for triples with a
@@ -86,12 +85,12 @@ pub fn has_objc_category(bytes: &[u8]) -> bool {
 
 /// Sets LLVM command line options for every code generator.
 ///
-/// # Safety
+/// # Contract
 ///
 /// Options are global and unsynchronized: no other thread may use LLVM during
 /// the call, which may only happen once, and not together with
 /// [`CodeGen::set_options`](crate::CodeGen::set_options). An invalid option terminates the process.
-pub unsafe fn set_options(options: &[&str]) {
+pub fn set_options(options: &[&str]) {
     // SAFETY: guaranteed by the caller. LLVM only reads the array.
     locked(|| {
         with_strs(options, |p, n| unsafe {

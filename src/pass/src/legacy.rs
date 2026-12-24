@@ -49,10 +49,10 @@ impl<'t> PassManager<'t> {
 
     /// Adds information about the libraries of a target.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `info` must be valid. LLVM-C cannot create one.
-    pub unsafe fn add_library_info(&mut self, info: LLVMTargetLibraryInfoRef) {
+    pub fn add_library_info(&mut self, info: LLVMTargetLibraryInfoRef) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMAddTargetLibraryInfo(info, self.raw) }
     }

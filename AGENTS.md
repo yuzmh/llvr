@@ -34,14 +34,19 @@ feel like LLVM designed for Rust, not like C bindings.
 - Handles are `Copy`, one pointer wide unless they must carry their context, and
   tied to their owner by lifetime. No allocation, reference count or dynamic
   dispatch around a handle.
-- Safe functions enforce what release builds of LLVM do not check. Whatever may
-  delete IR takes `&mut Module`, or is `unsafe` with a `# Safety` section.
+- `Builder` costs nothing over LLVM-C in release builds: one pointer, no cache, and
+  checks only under `cfg!(debug_assertions)`.
+- Other safe functions enforce what release builds of LLVM do not check. Whatever may
+  delete IR takes `&mut Module`, or states a contract.
+- No public function or trait is `unsafe`. One that relies on what it cannot check
+  has a `# Contract` section.
 - Every `unsafe` block has a `SAFETY` comment. Every public item is documented.
 
 ## Tests
 
-- Tests live in the `tests/` of their crate, benchmarks in `benches/`, Typst
-  documents in `doc/`. `src/llvr/tests/fail` holds programs that must not compile.
+- Tests live in the `tests/` of their crate, benchmarks in `benches/`.
+  `src/llvr/tests/fail` holds programs that must not compile. Documentation is
+  rustdoc, with an example for each component.
 - Every LLVM-C function is called, or listed in `src/llvr/tests/coverage/table.rs`
   with its Rust equivalent or the reason why it is not needed.
 

@@ -18,10 +18,10 @@ pub struct Diagnostic<'a> {
 impl Diagnostic<'_> {
     /// Borrows a raw diagnostic.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be valid during the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMDiagnosticInfoRef) -> Self {
+    pub fn from_raw(raw: LLVMDiagnosticInfoRef) -> Self {
         Self {
             raw,
             life: PhantomData,

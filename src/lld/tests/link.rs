@@ -114,8 +114,7 @@ fn runs_the_library() {
     // LLD may run again, also after an error.
     for _ in 0..2 {
         let missing = Linker::host().unwrap().input("/nonexistent/a.o");
-        // SAFETY: this process has no other thread that uses LLVM.
-        let (error, out) = unsafe { (missing.run_embedded(), hello(&dir).run_embedded()) };
+        let (error, out) = (missing.run_embedded(), hello(&dir).run_embedded());
         assert!(error.unwrap_err().message().contains("/nonexistent/a.o"));
         out.unwrap();
         expect_hello(&dir.path("a"));

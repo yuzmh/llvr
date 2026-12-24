@@ -70,11 +70,11 @@ unsafe fn loc<'p>(raw: LLVMRemarkDebugLocRef) -> Option<Loc<'p>> {
 impl<'p> Remark<'p> {
     /// Takes ownership of a raw remark.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid remark that nothing else disposes, and its parser
     /// must outlive the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMRemarkEntryRef) -> Self {
+    pub fn from_raw(raw: LLVMRemarkEntryRef) -> Self {
         Self {
             raw,
             life: PhantomData,

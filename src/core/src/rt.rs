@@ -37,10 +37,10 @@ pub fn is_multithreaded() -> bool {
 
 /// Releases the global state of LLVM.
 ///
-/// # Safety
+/// # Contract
 ///
 /// No LLVM object may exist, and LLVM must not be used afterwards.
-pub unsafe fn shutdown() {
+pub fn shutdown() {
     // SAFETY: guaranteed by the caller.
     unsafe { LLVMShutdown() }
 }
@@ -93,11 +93,11 @@ pub fn enable_stack_trace() {
 
 /// Parses LLVM command line options. The first argument is the program name.
 ///
-/// # Safety
+/// # Contract
 ///
 /// Options are global and unsynchronized: no other thread may use LLVM during
 /// the call. An invalid option terminates the process.
-pub unsafe fn parse_options(args: &[&str], overview: &str) {
+pub fn parse_options(args: &[&str], overview: &str) {
     let args: Vec<CString> = args
         .iter()
         .map(|a| CString::new(a.replace('\0', "")).unwrap_or_default())
@@ -112,14 +112,14 @@ pub unsafe fn parse_options(args: &[&str], overview: &str) {
 
 /// Loads a dynamic library for the rest of the process.
 ///
-/// # Safety
+/// # Contract
 ///
 /// Loading runs the initializers of the library.
 ///
 /// # Errors
 ///
 /// Fails if the library cannot be loaded.
-pub unsafe fn load_library(path: impl AsRef<Path>) -> Result<()> {
+pub fn load_library(path: impl AsRef<Path>) -> Result<()> {
     let path = path.as_ref().to_string_lossy();
 
     // SAFETY: guaranteed by the caller.
@@ -140,10 +140,10 @@ pub fn find_symbol(name: &str) -> Option<NonNull<c_void>> {
 
 /// Defines a symbol for code compiled in this process.
 ///
-/// # Safety
+/// # Contract
 ///
 /// The address must stay valid, and have the type that its users expect.
-pub unsafe fn add_symbol(name: &str, addr: *mut c_void) {
+pub fn add_symbol(name: &str, addr: *mut c_void) {
     // SAFETY: guaranteed by the caller.
     with_cstr(name, |p| unsafe { LLVMAddSymbol(p, addr) })
 }

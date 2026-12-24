@@ -62,8 +62,7 @@ fn describes_a_function() {
 
         assert_eq!(rec.kind(), DbgKind::Value);
         assert_eq!((rec.var(), rec.debug_loc()), (Some(local), Some(loc)));
-        // SAFETY: the record has one operand.
-        assert_eq!(unsafe { rec.value(0) }, Some(sum));
+        assert_eq!(rec.value(0), Some(sum));
         let kinds: Vec<_> = ret.records().map(|r| r.kind()).collect();
         assert_eq!(kinds, [DbgKind::Declare, DbgKind::Value, DbgKind::Label]);
         assert!(ret.records().next_back().unwrap().var().is_none());
@@ -120,8 +119,7 @@ fn types() {
 
     // A list node that points to itself.
     let temp = di.temp_type(STRUCTURE, decl("Node"), TypeOpts::default());
-    // SAFETY: the pointer stays unique, and the temporary is not used again.
-    let next = di.pointer_type(Some(unsafe { temp.md() }), Bits::new(64), 0, "");
+    let next = di.pointer_type(Some(temp.md()), Bits::new(64), 0, "");
     let member = di.member_type(decl("next"), Bits::new(64), 0, none, next);
     let opts = TypeOpts {
         bits: Bits::new(64),
@@ -196,8 +194,7 @@ fn types() {
     }
     di.import(decl("Int"), int, &[]);
 
-    // SAFETY: only the returned handle is used.
-    let class = unsafe { di.replace_elems(di.struct_type(decl("G"), opts, &[]), &[member]) };
+    let class = di.replace_elems(di.struct_type(decl("G"), opts, &[]), &[member]);
     assert_eq!(class.kind(), MetadataKind::CompositeType);
 
     let macros = di.macro_file(None, 0, file);

@@ -1,8 +1,8 @@
 # LLVR
 
 LLVM for Rust. LLVR covers the whole C interface of LLVM 23 with methods,
-enumerations, iterators and lifetimes, at close to the cost of calling it
-directly. It is independent of any language or compiler.
+enumerations, iterators and lifetimes. Building IR costs what the same calls
+from C cost. It is independent of any language or compiler.
 
 ```rust
 use llvr::{Builder, Context, Module, Verify};
@@ -97,7 +97,7 @@ fn main() -> llvr::Result<()> {
 `Pipeline::from("sroa,instcombine")` takes the syntax of `opt -passes`.
 
 `Linker` spells its options as the driver of the target expects. With
-`lld-embed`, the unsafe `run_embedded` calls LLD in the same process.
+`lld-embed`, `run_embedded` calls LLD in the same process.
 
 ## JIT
 
@@ -115,8 +115,7 @@ fn main() -> llvr::Result<()> {
     let jit = LLJIT::new()?;
     jit.main().add_module(module)?;
 
-    // SAFETY: the type is that of `twice`.
-    let twice = unsafe { jit.get::<extern "C" fn(i32) -> i32>("twice")? };
+    let twice = jit.get::<extern "C" fn(i32) -> i32>("twice")?;
     assert_eq!(twice(21), 42);
 
     Ok(())
@@ -158,15 +157,19 @@ A declared intrinsic is not one that every target can compile.
 - `Value`, `Function`, `Instruction` and the other handles are pointers that
   are copied freely and borrow their owner.
 - Adding IR takes `&Module`. Whatever may delete IR, such as a pipeline, takes
-  `&mut Module` and so ends every borrow, or is `unsafe`.
-- Release builds of LLVM do not check their input. Safe functions check what
-  would corrupt memory, such as operands of another function, and panic. The
+  `&mut Module` and so ends every borrow. Functions that delete IR through
+  a handle, such as `Instruction::erase`, state a contract instead.
+- Release builds of LLVM do not check their input. `Builder` checks its
+  operands in debug builds only, so that release builds pay nothing for it. Other
+  functions always check what would corrupt memory, where that is possible. The
   verifier checks the remaining rules.
+- No function is `unsafe`. Those that rely on something they cannot check have a
+  section *Contract* in their documentation, and breaking it is undefined behavior.
 - A `SafeModule` moves between threads with its context.
 
 ## Raw access
 
-`llvr::sys` is `llvm-sys`. Handles convert with `as_raw` and the unsafe
+`llvr::sys` is `llvm-sys`. Handles convert with `as_raw` and
 `from_raw`, owners also with `into_raw`, and `llvr::raw` converts strings.
 
 ```rust
@@ -176,7 +179,7 @@ let ctx = Context::new();
 let one = ctx.i32().val(1);
 
 // SAFETY: the value is a constant of `ctx`, which owns the result.
-let minus = unsafe { Value::from_raw(sys::core::LLVMConstNeg(one.as_raw())) };
+let minus = Value::from_raw(unsafe { sys::core::LLVMConstNeg(one.as_raw()) });
 assert_eq!(minus.as_i64(), Some(-1));
 ```
 
@@ -184,8 +187,7 @@ assert_eq!(minus.as_i64(), Some(-1));
 
 `src/llvr` is the crate to depend on; it only re-exports the others. `src/core`
 holds contexts, modules, types, values and builders, and each other directory
-holds the component of the same name. `doc/architecture.typ` describes the
-design, the coverage of LLVM-C and the benchmark.
+holds the component of the same name. `cargo doc --open` shows the documentation.
 
 ```sh
 cargo test --workspace --all-features

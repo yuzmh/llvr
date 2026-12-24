@@ -129,8 +129,7 @@ impl<'m> DiBuilder<'m> {
     }
 
     fn out(&self, raw: LLVMMetadataRef) -> Metadata<'m> {
-        // SAFETY: LLVM returns a node of this context.
-        unsafe { Metadata::from_raw(raw, self.ctx) }
+        Metadata::from_raw(raw, self.ctx)
     }
 
     /// Creates the compile unit. A builder makes only one.

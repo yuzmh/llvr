@@ -1,4 +1,21 @@
 //! Verification and analysis of IR.
+//!
+//! [`Verify`] adds `verify` to modules and functions. Building IR does not check
+//! all of its rules, so verify a module before it is optimized or compiled:
+//!
+//! ```
+//! use llvr_ana::Verify;
+//! use llvr_core::{Context, Module};
+//!
+//! let ctx = Context::new();
+//! let module = Module::new(&ctx, "m");
+//! let f = module.add_func("f", ctx.void().func(&[], false));
+//! module.verify()?;
+//!
+//! f.append_block("entry"); // without a terminator
+//! assert!(module.verify().is_err());
+//! # Ok::<_, llvr_core::Error>(())
+//! ```
 
 use llvm_sys::analysis::*;
 use llvr_core::{Error, Function, Message, Module, Result};

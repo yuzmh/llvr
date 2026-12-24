@@ -11,10 +11,10 @@ pub struct GenericValue(LLVMGenericValueRef);
 impl GenericValue {
     /// Takes ownership of a raw value.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid value that nothing else disposes.
-    pub unsafe fn from_raw(raw: LLVMGenericValueRef) -> Self {
+    pub fn from_raw(raw: LLVMGenericValueRef) -> Self {
         Self(raw)
     }
 

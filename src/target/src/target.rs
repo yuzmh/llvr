@@ -144,10 +144,10 @@ impl Target {
 
     /// Wraps a raw target.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a registered target.
-    pub unsafe fn from_raw(raw: LLVMTargetRef) -> Self {
+    pub fn from_raw(raw: LLVMTargetRef) -> Self {
         Self { raw }
     }
 

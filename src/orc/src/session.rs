@@ -108,11 +108,11 @@ unsafe impl Sync for Name<'_> {}
 impl<'j> Name<'j> {
     /// Takes ownership of a reference to a raw name.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a retained name of the session, which must outlive the
     /// inferred lifetime.
-    pub unsafe fn from_raw(
+    pub fn from_raw(
         raw: LLVMOrcSymbolStringPoolEntryRef,
         session: LLVMOrcExecutionSessionRef,
     ) -> Self {
@@ -207,10 +207,10 @@ pub struct Session<'j> {
 impl<'j> Session<'j> {
     /// Wraps a raw session.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid session that outlives the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMOrcExecutionSessionRef) -> Self {
+    pub fn from_raw(raw: LLVMOrcExecutionSessionRef) -> Self {
         Self {
             raw,
             life: PhantomData,
@@ -440,11 +440,11 @@ pub struct Dylib<'j> {
 impl<'j> Dylib<'j> {
     /// Wraps a raw library.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a library of `jit`, which must outlive the inferred
     /// lifetime.
-    pub unsafe fn from_raw(raw: LLVMOrcJITDylibRef, jit: LLVMOrcLLJITRef) -> Self {
+    pub fn from_raw(raw: LLVMOrcJITDylibRef, jit: LLVMOrcLLJITRef) -> Self {
         Self {
             raw,
             jit,
@@ -568,7 +568,7 @@ impl<'j> Dylib<'j> {
 
     /// Removes all code.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The code must not be running, and no symbol from it may be used again. No
     /// other thread may use a tracker of the library during the call.
@@ -576,7 +576,7 @@ impl<'j> Dylib<'j> {
     /// # Errors
     ///
     /// Fails if a part of the code cannot be released.
-    pub unsafe fn clear(self) -> Result<()> {
+    pub fn clear(self) -> Result<()> {
         // SAFETY: guaranteed by the caller.
         unsafe { Error::check(LLVMOrcJITDylibClear(self.raw)) }
     }
@@ -609,18 +609,17 @@ impl<'j> Dylib<'j> {
 
     /// Returns a function or variable of this library, as [`LLJIT::get`] does.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// As for [`LLJIT::get`].
     ///
     /// # Errors
     ///
     /// Fails as [`Dylib::lookup`] does.
-    pub unsafe fn get<T: Copy>(self, name: &str) -> Result<Symbol<'j, T>> {
+    pub fn get<T: Copy>(self, name: &str) -> Result<Symbol<'j, T>> {
         let addr = self.lookup(name)?;
 
-        // SAFETY: guaranteed by the caller. The JIT keeps the code.
-        unsafe { Symbol::new(addr) }
+        Symbol::new(addr)
     }
 }
 
@@ -726,7 +725,7 @@ impl Tracker<'_> {
 
     /// Removes the code.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The code must not be running, and no symbol from it may be used again. No
     /// other thread may use the same tracker during the call.
@@ -734,7 +733,7 @@ impl Tracker<'_> {
     /// # Errors
     ///
     /// Fails if a part of the code cannot be released.
-    pub unsafe fn remove(self) -> Result<()> {
+    pub fn remove(self) -> Result<()> {
         // SAFETY: guaranteed by the caller.
         unsafe { Error::check(LLVMOrcResourceTrackerRemove(self.as_raw())) }
     }

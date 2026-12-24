@@ -22,14 +22,12 @@
 //! let jit = LLJIT::new()?;
 //! jit.main().add_module(module)?;
 //!
-//! // SAFETY: the type is that of `double`, which has no undefined behavior.
-//! let double = unsafe { jit.get::<extern "C" fn(i32) -> i32>("double")? };
+//! let double = jit.get::<extern "C" fn(i32) -> i32>("double")?;
 //! assert_eq!(double(21), 42);
 //! # Ok::<_, llvr_core::Error>(())
 //! ```
 //!
-//! Adding and compiling code is safe. Running it is not, which is why
-//! [`LLJIT::get`] is unsafe: its caller vouches for the code and for every address
+//! Running code cannot be checked. The caller of [`LLJIT::get`] vouches for the code and for every address
 //! and memory manager that the code relies on.
 //!
 //! Callbacks run on whichever thread needs a symbol. A panic in one aborts the

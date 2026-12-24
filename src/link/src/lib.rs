@@ -1,4 +1,16 @@
 //! Linking of modules.
+//!
+//! ```
+//! use llvr_core::Context;
+//!
+//! let ctx = Context::new();
+//! let mut a = llvr_ir::parse(&ctx, "declare void @g()")?;
+//! let b = llvr_ir::parse(&ctx, "define void @g() {\n  ret void\n}")?;
+//!
+//! llvr_link::link(&mut a, b)?;
+//! assert!(a.to_string().contains("define void @g()"));
+//! # Ok::<_, llvr_core::Error>(())
+//! ```
 
 use llvm_sys::linker::LLVMLinkModules2;
 use llvr_core::{Error, Module, Result};

@@ -170,12 +170,12 @@ impl CodeGen {
 
     /// Sets LLVM command line options, which are parsed when compiling.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// Options are global and unsynchronized: no other thread may use LLVM while
     /// this compiles, and the options may only be set once in a process. An
     /// invalid option terminates the process.
-    pub unsafe fn set_options(&mut self, options: &[&str]) {
+    pub fn set_options(&mut self, options: &[&str]) {
         // SAFETY: guaranteed by the caller. LLVM copies the strings.
         locked(|| {
             with_strs(options, |p, n| unsafe {

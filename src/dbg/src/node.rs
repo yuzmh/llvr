@@ -129,18 +129,17 @@ pub trait DebugNode<'c>: Copy {
 
     /// Replaces the type of a subprogram.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// If a declaration becomes equal to another one, LLVM may merge them and
     /// delete this one, so no handle to it may be used afterwards.
     #[track_caller]
-    unsafe fn replace_type(self, ty: Metadata<'c>);
+    fn replace_type(self, ty: Metadata<'c>);
 }
 
 /// Wraps an operand of a node.
 fn child<'c>(md: Metadata<'c>, raw: LLVMMetadataRef) -> Option<Metadata<'c>> {
-    // SAFETY: the operand is null or belongs to the same context.
-    (!raw.is_null()).then(|| unsafe { Metadata::from_raw(raw, md.raw_ctx()) })
+    (!raw.is_null()).then(|| Metadata::from_raw(raw, md.raw_ctx()))
 }
 
 /// Reads a property of a file.
@@ -282,7 +281,7 @@ impl<'c> DebugNode<'c> for Metadata<'c> {
     }
 
     #[track_caller]
-    unsafe fn replace_type(self, ty: Metadata<'c>) {
+    fn replace_type(self, ty: Metadata<'c>) {
         ty.expect_ctx(self.raw_ctx());
         assert!(
             self.kind() == MetadataKind::Subprogram && ty.kind() == MetadataKind::SubroutineType,

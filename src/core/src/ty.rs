@@ -31,10 +31,10 @@ pub struct Type<'c> {
 impl<'c> Type<'c> {
     /// Wraps a raw type.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid type whose context outlives the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMTypeRef) -> Self {
+    pub fn from_raw(raw: LLVMTypeRef) -> Self {
         debug_assert!(!raw.is_null());
 
         Self {
@@ -50,7 +50,7 @@ impl<'c> Type<'c> {
 
     /// Wraps a raw type that may be null.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// As for [`Type::from_raw`] if `raw` is not null.
     pub(crate) unsafe fn wrap(raw: LLVMTypeRef) -> Option<Self> {
@@ -836,7 +836,7 @@ fn fits(digits: &str, radix: u8, bits: u32) -> bool {
 
 /// Collects `len` types written by `f`.
 ///
-/// # Safety
+/// # Contract
 ///
 /// `f` must initialize `len` valid types.
 unsafe fn fill<'c>(len: u32, f: impl FnOnce(*mut LLVMTypeRef)) -> Vec<Type<'c>> {

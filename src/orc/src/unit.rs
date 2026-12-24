@@ -226,14 +226,11 @@ unsafe impl Send for Responsibility<'_> {}
 impl<'a> Responsibility<'a> {
     /// Takes ownership of a raw responsibility.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid responsibility of `jit`, without resolved symbols,
     /// that nothing else disposes. The JIT must outlive the inferred lifetime.
-    pub unsafe fn from_raw(
-        raw: LLVMOrcMaterializationResponsibilityRef,
-        jit: LLVMOrcLLJITRef,
-    ) -> Self {
+    pub fn from_raw(raw: LLVMOrcMaterializationResponsibilityRef, jit: LLVMOrcLLJITRef) -> Self {
         Self {
             raw,
             jit,
@@ -388,8 +385,7 @@ impl<'a> Responsibility<'a> {
     /// Fails if the library was cleared in the meantime.
     #[track_caller]
     pub fn emit(self) -> Result<()> {
-        // SAFETY: there are no groups.
-        unsafe { self.emit_with(Vec::new()) }
+        self.emit_with(Vec::new())
     }
 
     /// Completes the symbols, which become usable with everything they need.
@@ -398,7 +394,7 @@ impl<'a> Responsibility<'a> {
     ///
     /// Panics if a symbol has no address.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// Every symbol of the groups must be part of the responsibility and in one
     /// group only. Everything they need must have been looked up, and must not
@@ -409,7 +405,7 @@ impl<'a> Responsibility<'a> {
     /// Fails if a needed symbol has failed, or if the library was cleared in the
     /// meantime.
     #[track_caller]
-    pub unsafe fn emit_with(self, groups: Vec<DependenceGroup<'_>>) -> Result<()> {
+    pub fn emit_with(self, groups: Vec<DependenceGroup<'_>>) -> Result<()> {
         for (name, flags) in self.symbols() {
             assert!(
                 flags.has(SymbolFlags::SIDE_EFFECTS) || self.done.contains(&name.as_raw()),
@@ -469,11 +465,11 @@ impl<'a> Responsibility<'a> {
 
     /// Links an object that defines the symbols.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The object must define exactly the symbols of the responsibility, and none
     /// of them may have an address yet.
-    pub unsafe fn emit_object(self, obj: Buffer) {
+    pub fn emit_object(self, obj: Buffer) {
         // SAFETY: the layer takes ownership of the responsibility and the buffer.
         unsafe {
             let layer = LLVMOrcLLJITGetObjLinkingLayer(self.jit);
@@ -483,11 +479,11 @@ impl<'a> Responsibility<'a> {
 
     /// Compiles a module that defines the symbols.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The module must define exactly the symbols of the responsibility, and none
     /// of them may have an address yet.
-    pub unsafe fn emit_module(self, module: SafeModule) {
+    pub fn emit_module(self, module: SafeModule) {
         // SAFETY: the layer takes ownership of the responsibility and the module.
         unsafe {
             let layer = LLVMOrcLLJITGetIRTransformLayer(self.jit);

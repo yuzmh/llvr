@@ -286,6 +286,9 @@ impl<'m> Builder<'m> {
         args: &[Value<'m>],
         name: &str,
     ) -> Result<Value<'m>> {
-        Ok(self.call(declare(self.module, intrinsic, types)?, args, name))
+        let func = self.func().expect("the builder has no insertion point");
+        let intrinsic = declare(func.raw_module(), intrinsic, types)?;
+
+        Ok(self.call(intrinsic, args, name))
     }
 }

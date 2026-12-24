@@ -31,12 +31,61 @@
 //! needs libLTO, and `lld-embed`, which needs a C++ compiler and the library of
 //! LLD.
 //!
+//! # Where to start
+//!
+//! | To | Use |
+//! |----|-----|
+//! | build IR | [`Context`], [`Module`], [`Builder`] |
+//! | read or write IR | [`parse`](fn@ir::parse), `Display` of [`Module`], [`bit`] |
+//! | check IR | [`Verify`] |
+//! | optimize | [`Pipeline`] |
+//! | generate code | [`TargetMachine`] |
+//! | join modules, link programs | [`link`](fn@link::link), [`Linker`] |
+//! | run code now | [`LLJIT`], or the older [`Engine`] |
+//! | describe the source | [`DiBuilder`] |
+//! | inspect files and code | [`Binary`], [`Disasm`], [`remark`] |
+//!
 //! # Ownership
 //!
 //! A [`Context`] owns types and constants, a [`Module`] owns functions and their
-//! contents. Handles such as [`Value`] and [`Function`] are copied pointers that
-//! borrow their owner. Adding IR takes a shared reference. What may delete IR
-//! takes `&mut Module`, which ends every borrow, or is unsafe.
+//! contents. Handles such as [`Value`] and [`Function`] are the pointers of LLVM,
+//! copied freely, and borrow their owner. There is no reference count.
+//!
+//! Adding IR takes `&Module`, since it never invalidates a handle. What may
+//! delete IR takes `&mut Module`, which ends every borrow. The few exceptions, such
+//! as [`Instruction::erase`], state a contract:
+//!
+//! ```compile_fail,E0502
+//! # use llvr::{Context, Module, PassOpts, Pipeline};
+//! # let ctx = Context::new();
+//! # let mut module = Module::new(&ctx, "m");
+//! let f = module.add_func("f", ctx.void().func(&[], false));
+//! Pipeline::from("globaldce").run(&mut module, None, &PassOpts::new())?;
+//! println!("{f}"); // `f` may no longer exist
+//! # Ok::<_, llvr::Error>(())
+//! ```
+//!
+//! # Checks and cost
+//!
+//! Release builds of LLVM do not check their input. LLVR divides the work:
+//!
+//! - [`Builder`], which is called for every instruction, adds nothing to LLVM in
+//!   release builds. It checks its operands in debug builds.
+//! - Other functions always check what would corrupt memory, and panic.
+//! - What cannot be checked is a contract: see below.
+//! - [`Verify`] finds the remaining mistakes, such as a value that is used before
+//!   it is defined.
+//!
+//! # Contracts
+//!
+//! No function of LLVR is `unsafe`. Some cannot check what they rely on, and say
+//! so in a section named *Contract*. Breaking a contract is undefined behavior,
+//! which the compiler does not point out. These are:
+//!
+//! - [`Builder`] in release builds,
+//! - `from_raw` and other functions that take raw pointers,
+//! - functions that delete or detach IR through a handle,
+//! - `get` and `run` of a JIT, which trust the type and the code.
 //!
 //! # LLVM-C
 //!

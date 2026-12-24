@@ -99,8 +99,7 @@ impl<'b> Binary<'b> {
 
     fn wrap(raw: LLVMBinaryRef, bytes: &'b [u8], msg: *mut c_char) -> Result<Self> {
         if raw.is_null() {
-            // SAFETY: LLVM sets the message when it fails.
-            return Err(unsafe { fail(msg) });
+            return Err(fail(msg));
         }
 
         Ok(Self {

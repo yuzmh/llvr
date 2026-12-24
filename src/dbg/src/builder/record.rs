@@ -254,8 +254,7 @@ impl<'m> DiBuilder<'m> {
         loc: Metadata<'m>,
     ) {
         let func = self.func_at(at);
-        // SAFETY: the function belongs to the module, which is borrowed.
-        let usable = unsafe { v.usable_in(func, self.module) };
+        let usable = v.usable_in(func, self.module);
         assert!(usable, "`{v}` belongs to another function or module");
 
         self.expect(var, MetadataKind::LocalVariable);
@@ -264,8 +263,7 @@ impl<'m> DiBuilder<'m> {
     }
 
     fn record(&self, raw: LLVMDbgRecordRef) -> Record<'m> {
-        // SAFETY: LLVM returns a record of this context.
-        unsafe { Record::from_raw(raw, self.ctx) }
+        Record::from_raw(raw, self.ctx)
     }
 
     /// Records the address at which a variable is stored.

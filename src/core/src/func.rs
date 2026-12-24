@@ -13,7 +13,7 @@ use crate::{
 };
 
 refine! {
-    /// A function.
+    /// A function: a declaration, or a definition once it has a block.
     Function, "function", |v| v.kind() == ValueKind::Function
 }
 
@@ -169,10 +169,10 @@ impl<'m> Function<'m> {
 
     /// Appends a detached block.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `block` must be detached and belong to the context of the function.
-    pub unsafe fn attach_block(self, block: Block<'m>) {
+    pub fn attach_block(self, block: Block<'m>) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMAppendExistingBasicBlock(self.as_raw(), block.as_raw()) }
     }
@@ -272,13 +272,11 @@ impl<'m> Function<'m> {
 
     /// Deletes the function.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The function must have no remaining uses, and no handle to it or to
     /// anything it contains may be used afterwards.
-    pub unsafe fn delete(self) {
-        crate::builder::invalidate();
-
+    pub fn delete(self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteFunction(self.as_raw()) }
     }

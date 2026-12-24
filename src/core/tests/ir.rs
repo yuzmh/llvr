@@ -87,6 +87,7 @@ fn folds_constants_and_reads_flags() {
     module.verify().unwrap();
 }
 
+#[cfg(debug_assertions)]
 mod misuse {
     use super::*;
 
@@ -196,6 +197,7 @@ fn scopes_atomics() {
 }
 
 /// The number of a scope means another one, or none, in other contexts.
+#[cfg(debug_assertions)]
 #[test]
 #[should_panic(expected = "the scope belongs to another context")]
 fn rejects_scopes_of_other_contexts() {
@@ -210,7 +212,6 @@ fn rejects_scopes_of_other_contexts() {
 #[test]
 fn borrows_buffers() {
     let bytes = *b"some bytes";
-    // SAFETY: the bytes outlive the buffer.
-    let buf = unsafe { Buffer::borrow(&bytes, "bytes") };
+    let buf = Buffer::borrow(&bytes, "bytes");
     assert_eq!((buf.as_ptr(), &*buf), (bytes.as_ptr(), &bytes[..]));
 }

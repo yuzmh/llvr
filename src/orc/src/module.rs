@@ -78,11 +78,11 @@ impl SafeModule {
 
     /// Takes ownership of a raw module.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid module that nothing else disposes, and whose
     /// context is only used through it.
-    pub unsafe fn from_raw(raw: LLVMOrcThreadSafeModuleRef) -> Self {
+    pub fn from_raw(raw: LLVMOrcThreadSafeModuleRef) -> Self {
         Self(raw)
     }
 
@@ -182,11 +182,11 @@ impl<'a> Locked<'a> {
 
     /// Accesses the module mutably.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The module must not be replaced or swapped with another one, because the
     /// lock refers to it.
-    pub unsafe fn as_mut(&mut self) -> &mut Module<'a> {
+    pub fn module_mut(&mut self) -> &mut Module<'a> {
         &mut self.0
     }
 }

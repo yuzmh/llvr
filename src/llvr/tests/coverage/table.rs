@@ -62,8 +62,6 @@ pub const UNUSED: &[(Reason, List)] = &[
                 "Builder::gep with GepFlags::INBOUNDS",
             ),
             ("LLVMBuildInvoke2", "Builder::invoke without bundles"),
-            ("LLVMBuildIsNotNull", "Builder::icmp with Type::null"),
-            ("LLVMBuildIsNull", "Builder::icmp with Type::null"),
             ("LLVMBuildSExtOrBitCast", "Value::cast_op and Builder::cast"),
             (
                 "LLVMBuildTruncOrBitCast",

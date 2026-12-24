@@ -44,20 +44,20 @@ fn expect_sized(ty: Type<'_>) {
 impl Layout {
     /// Parses a layout string.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// LLVM terminates the process if the string is malformed.
-    pub unsafe fn new(text: &str) -> Self {
+    pub fn new(text: &str) -> Self {
         // SAFETY: guaranteed by the caller.
         with_cstr(text, |p| unsafe { Self::from_raw(LLVMCreateTargetData(p)) })
     }
 
     /// Takes ownership of a raw layout.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid layout that nothing else disposes.
-    pub unsafe fn from_raw(raw: LLVMTargetDataRef) -> Self {
+    pub fn from_raw(raw: LLVMTargetDataRef) -> Self {
         Self { raw }
     }
 
@@ -69,7 +69,7 @@ impl Layout {
 
     /// Copies a layout.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid layout.
     unsafe fn copy(raw: LLVMTargetDataRef) -> Self {

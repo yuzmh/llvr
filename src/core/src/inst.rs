@@ -79,15 +79,13 @@ impl<'m> Instruction<'m> {
 
     /// Detaches the instruction from its block without deleting it.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The instruction must be inserted or deleted again before the module is
     /// dropped.
     #[track_caller]
-    pub unsafe fn detach(self) {
+    pub fn detach(self) {
         let raw = self.expect(self.block().is_some());
-
-        crate::builder::invalidate();
 
         // SAFETY: the instruction is attached.
         unsafe { LLVMInstructionRemoveFromParent(raw) }
@@ -95,15 +93,13 @@ impl<'m> Instruction<'m> {
 
     /// Removes the instruction from its block and deletes it.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The instruction must have no remaining uses, and no handle to it may be
     /// used afterwards.
     #[track_caller]
-    pub unsafe fn erase(self) {
+    pub fn erase(self) {
         let raw = self.expect(self.block().is_some());
-
-        crate::builder::invalidate();
 
         // SAFETY: the instruction is attached; the caller guarantees the rest.
         unsafe { LLVMInstructionEraseFromParent(raw) }
@@ -111,15 +107,13 @@ impl<'m> Instruction<'m> {
 
     /// Deletes a detached instruction.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The instruction must have no remaining uses, and no handle to it may be
     /// used afterwards.
     #[track_caller]
-    pub unsafe fn delete(self) {
+    pub fn delete(self) {
         let raw = self.expect(self.block().is_none());
-
-        crate::builder::invalidate();
 
         // SAFETY: the instruction is detached; the caller guarantees the rest.
         unsafe { LLVMDeleteInstruction(raw) }
@@ -339,10 +333,10 @@ impl<'m> Instruction<'m> {
     #[track_caller]
     pub fn set_sync_scope(self, scope: SyncScope<'m>) {
         let raw = self.expect(self.is_atomic());
-        let scope = scope.id_in(self.raw_ctx());
+        scope.expect_ctx(self.raw_ctx());
 
         // SAFETY: the instruction is atomic.
-        unsafe { LLVMSetAtomicSyncScopeID(raw, scope) }
+        unsafe { LLVMSetAtomicSyncScopeID(raw, scope.as_raw()) }
     }
 
     /// Reports whether an atomic instruction synchronizes a single thread.
@@ -436,8 +430,7 @@ impl<'m> Instruction<'m> {
         let func = self.block().and_then(Block::func);
 
         assert!(
-            // SAFETY: the function is valid and so is its module.
-            func.is_some_and(|f| unsafe { v.usable_in(f.as_raw(), f.raw_module()) }),
+            func.is_some_and(|f| v.usable_in(f.as_raw(), f.raw_module())),
             "`{v}` belongs to another function"
         );
     }

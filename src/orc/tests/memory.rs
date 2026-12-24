@@ -33,8 +33,8 @@ impl Pages {
     }
 }
 
-// SAFETY: allocations are aligned, separate, and released on drop.
-unsafe impl MemoryManager for Pages {
+// Allocations are aligned, separate, and released on drop.
+impl MemoryManager for Pages {
     fn code(&mut self, size: usize, align: u32, _: u32, name: &str) -> *mut u8 {
         assert!(!name.is_empty(), "{name}");
         self.alloc(size, align)
@@ -81,8 +81,7 @@ fn uses_custom_memory() {
         .add_module(SafeModule::copy(&module).unwrap())
         .unwrap();
 
-    // SAFETY: the variable has this type.
-    let count = unsafe { jit.get::<*const i32>("count") }.unwrap();
+    let count = jit.get::<*const i32>("count").unwrap();
     // SAFETY: the JIT keeps the variable.
     assert_eq!(unsafe { **count }, 5);
     drop(jit);

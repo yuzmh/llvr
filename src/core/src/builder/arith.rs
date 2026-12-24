@@ -17,14 +17,14 @@ macro_rules! binary {
         impl<'m> Builder<'m> {
             $(
                 $(#[$doc])*
+                #[inline]
                 #[track_caller]
                 pub fn $name(&self, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-                    let ty = self.expect_pair(a, b);
-                    $check(ty);
+                    if cfg!(debug_assertions) { $check(self.expect_pair(a, b)); }
 
                     // SAFETY: the operands are usable here and have one valid type.
                     with_cstr(name, |p| unsafe {
-                        self.out_as($f(self.raw, a.as_raw(), b.as_raw(), p), ty)
+                        self.out($f(self.raw, a.as_raw(), b.as_raw(), p))
                     })
                 }
             )*
@@ -37,9 +37,10 @@ macro_rules! unary {
         impl<'m> Builder<'m> {
             $(
                 $(#[$doc])*
+                #[inline]
                 #[track_caller]
                 pub fn $name(&self, v: Value<'m>, name: &str) -> Value<'m> {
-                    $check(self.expect(v));
+                    if cfg!(debug_assertions) { $check(self.expect(v)); }
 
                     // SAFETY: the operand is usable here and has a valid type.
                     with_cstr(name, |p| unsafe { self.out($f(self.raw, v.as_raw(), p)) })
@@ -54,9 +55,10 @@ macro_rules! cast {
         impl<'m> Builder<'m> {
             $(
                 $(#[$doc])*
+                #[inline]
                 #[track_caller]
                 pub fn $name(&self, v: Value<'m>, ty: Type<'m>, name: &str) -> Value<'m> {
-                    expect_cast(Opcode::$op, self.expect(v), ty);
+                    if cfg!(debug_assertions) { expect_cast(Opcode::$op, self.expect(v), ty); }
 
                     // SAFETY: the operand is usable here and the cast is valid.
                     with_cstr(name, |p| unsafe {
@@ -172,18 +174,20 @@ cast! {
 /// GenericValue arithmetic and conversions.
 impl<'m> Builder<'m> {
     /// A binary operation selected by its opcode.
+    #[inline]
     #[track_caller]
     pub fn binary(&self, op: Opcode, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-        use Opcode::*;
+        if cfg!(debug_assertions) {
+            use Opcode::*;
 
-        let ty = self.expect_pair(a, b);
+            let ty = self.expect_pair(a, b);
 
-        match op {
-            Add | Sub | Mul | UDiv | SDiv | URem | SRem | Shl | LShr | AShr | And | Or | Xor => {
-                expect_int(ty)
-            }
-            FAdd | FSub | FMul | FDiv | FRem => expect_float(ty),
-            _ => panic!("{op:?} is not a binary operation"),
+            match op {
+                Add | Sub | Mul | UDiv | SDiv | URem | SRem | Shl | LShr | AShr | And | Or
+                | Xor => expect_int(ty),
+                FAdd | FSub | FMul | FDiv | FRem => expect_float(ty),
+                _ => panic!("{op:?} is not a binary operation"),
+            };
         }
 
         // SAFETY: the opcode is binary and the operands are valid for it.
@@ -199,9 +203,12 @@ impl<'m> Builder<'m> {
     }
 
     /// A conversion selected by its opcode.
+    #[inline]
     #[track_caller]
     pub fn cast(&self, op: Opcode, v: Value<'m>, ty: Type<'m>, name: &str) -> Value<'m> {
-        expect_cast(op, self.expect(v), ty);
+        if cfg!(debug_assertions) {
+            expect_cast(op, self.expect(v), ty);
+        }
 
         // SAFETY: the cast is valid.
         with_cstr(name, |p| unsafe {
@@ -216,9 +223,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Converts between integer widths by truncating or extending.
+    #[inline]
     #[track_caller]
     pub fn int_cast(&self, v: Value<'m>, ty: Type<'m>, signed: bool, name: &str) -> Value<'m> {
-        expect_int(self.expect_resize(v, ty));
+        if cfg!(debug_assertions) {
+            expect_int(self.expect_resize(v, ty));
+        }
 
         // SAFETY: both types are integers of one shape.
         with_cstr(name, |p| unsafe {
@@ -233,9 +243,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Converts between floating-point widths by truncating or extending.
+    #[inline]
     #[track_caller]
     pub fn fp_cast(&self, v: Value<'m>, ty: Type<'m>, name: &str) -> Value<'m> {
-        expect_float(self.expect_resize(v, ty));
+        if cfg!(debug_assertions) {
+            expect_float(self.expect_resize(v, ty));
+        }
 
         // SAFETY: both types are floats of one shape.
         with_cstr(name, |p| unsafe {
@@ -259,11 +272,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Converts a pointer to another pointer or integer type.
+    #[inline]
     #[track_caller]
     pub fn ptr_cast(&self, v: Value<'m>, ty: Type<'m>, name: &str) -> Value<'m> {
-        self.expect_ptr(v);
-        ty.expect_ctx(self.raw_ctx());
-        assert!(ty.is_ptr() || ty.is_int(), "cannot cast to `{ty}`");
+        if cfg!(debug_assertions) {
+            self.expect_ptr(v);
+            ty.expect_ctx(self.raw_ctx());
+            assert!(ty.is_ptr() || ty.is_int(), "cannot cast to `{ty}`");
+        }
 
         // SAFETY: the types are valid.
         with_cstr(name, |p| unsafe {
@@ -272,11 +288,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Integer or pointer comparison.
+    #[inline]
     #[track_caller]
     pub fn icmp(&self, pred: IntPred, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-        let ty = self.expect_pair(a, b);
-        let elem = ty.scalar();
-        assert!(elem.is_int() || elem.is_ptr(), "cannot compare `{ty}`");
+        if cfg!(debug_assertions) {
+            let ty = self.expect_pair(a, b);
+            let elem = ty.scalar();
+            assert!(elem.is_int() || elem.is_ptr(), "cannot compare `{ty}`");
+        }
 
         // SAFETY: the operands are comparable.
         with_cstr(name, |p| unsafe {
@@ -291,9 +310,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Floating-point comparison.
+    #[inline]
     #[track_caller]
     pub fn fcmp(&self, pred: FloatPred, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-        expect_float(self.expect_pair(a, b));
+        if cfg!(debug_assertions) {
+            expect_float(self.expect_pair(a, b));
+        }
 
         // SAFETY: the operands are floats of one type.
         with_cstr(name, |p| unsafe {
@@ -308,15 +330,18 @@ impl<'m> Builder<'m> {
     }
 
     /// Selects between two values by an `i1` or a vector of `i1`.
+    #[inline]
     #[track_caller]
     pub fn select(&self, cond: Value<'m>, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-        let ty = self.expect(cond);
-        let vals = self.expect_pair(a, b);
-        expect_int(ty);
+        if cfg!(debug_assertions) {
+            let ty = self.expect(cond);
+            let vals = self.expect_pair(a, b);
+            expect_int(ty);
 
-        let ok = ty.scalar().bits() == 1
-            && (!ty.is_vector() || (vals.kind() == ty.kind() && vals.len() == ty.len()));
-        assert!(ok, "`{ty}` cannot select `{vals}`");
+            let ok = ty.scalar().bits() == 1
+                && (!ty.is_vector() || (vals.kind() == ty.kind() && vals.len() == ty.len()));
+            assert!(ok, "`{ty}` cannot select `{vals}`");
+        }
 
         // SAFETY: the condition matches the operands.
         with_cstr(name, |p| unsafe {
@@ -331,9 +356,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Stops the propagation of undefined and poison values.
+    #[inline]
     #[track_caller]
     pub fn freeze(&self, v: Value<'m>, name: &str) -> Value<'m> {
-        self.expect(v);
+        if cfg!(debug_assertions) {
+            self.expect(v);
+        }
 
         // SAFETY: the operand is usable here.
         with_cstr(name, |p| unsafe {
@@ -342,24 +370,43 @@ impl<'m> Builder<'m> {
     }
 
     /// Tests a pointer or integer for null.
+    #[inline]
     #[track_caller]
     pub fn is_null(&self, v: Value<'m>, name: &str) -> Value<'m> {
-        self.icmp(IntPred::Eq, v, v.ty().null(), name)
+        if cfg!(debug_assertions) {
+            expect_null_test(self.expect(v));
+        }
+
+        // SAFETY: the operand is a pointer or integer that is usable here.
+        with_cstr(name, |p| unsafe {
+            self.out(LLVMBuildIsNull(self.raw, v.as_raw(), p))
+        })
     }
 
     /// Tests a pointer or integer for not being null.
+    #[inline]
     #[track_caller]
     pub fn is_not_null(&self, v: Value<'m>, name: &str) -> Value<'m> {
-        self.icmp(IntPred::Ne, v, v.ty().null(), name)
+        if cfg!(debug_assertions) {
+            expect_null_test(self.expect(v));
+        }
+
+        // SAFETY: the operand is a pointer or integer that is usable here.
+        with_cstr(name, |p| unsafe {
+            self.out(LLVMBuildIsNotNull(self.raw, v.as_raw(), p))
+        })
     }
 
     /// The distance between two pointers, in elements of `ty`.
+    #[inline]
     #[track_caller]
     pub fn ptr_diff(&self, ty: Type<'m>, a: Value<'m>, b: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
-        self.expect_ptr(a);
-        self.expect_ptr(b);
-        expect_same(self.expect(b), self.expect(a));
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            self.expect_ptr(a);
+            self.expect_ptr(b);
+            expect_same(self.expect(b), self.expect(a));
+        }
 
         // SAFETY: the operands are pointers and the element is sized.
         with_cstr(name, |p| unsafe {
@@ -372,4 +419,13 @@ impl<'m> Builder<'m> {
             ))
         })
     }
+}
+
+#[track_caller]
+fn expect_null_test(ty: Type<'_>) {
+    let scalar = ty.scalar();
+    assert!(
+        scalar.is_int() || scalar.is_ptr(),
+        "cannot test `{ty}` for null"
+    );
 }

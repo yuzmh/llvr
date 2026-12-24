@@ -100,3 +100,18 @@ mod recursion {
         assert!(b.is_sized());
     }
 }
+
+/// Handles and builders are what the C interface returns.
+#[test]
+fn adds_no_memory() {
+    use std::mem::size_of;
+
+    let ptr = size_of::<*const ()>();
+    assert_eq!(size_of::<Builder<'_>>(), ptr);
+    assert_eq!(size_of::<Module<'_>>(), ptr);
+    assert_eq!(size_of::<llvr_core::Type<'_>>(), ptr);
+    assert_eq!(size_of::<llvr_core::Value<'_>>(), ptr);
+    assert_eq!(size_of::<llvr_core::Function<'_>>(), ptr);
+    assert_eq!(size_of::<llvr_core::Instruction<'_>>(), ptr);
+    assert_eq!(size_of::<llvr_core::Block<'_>>(), ptr);
+}

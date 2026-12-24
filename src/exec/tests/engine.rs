@@ -120,8 +120,7 @@ fn moves_modules() {
     engine.map("host", host as *const () as u64).unwrap();
     assert!(engine.map("absent", host as *const () as u64).is_err());
 
-    // SAFETY: the type matches.
-    let f = unsafe { engine.get::<extern "C" fn() -> i32>("f") }.unwrap();
+    let f = engine.get::<extern "C" fn() -> i32>("f").unwrap();
     assert_eq!(f(), 11);
 
     let second = engine.remove_module("second").unwrap();
@@ -156,8 +155,8 @@ impl Pages {
     }
 }
 
-// SAFETY: allocations are aligned, separate, and released on drop.
-unsafe impl MemoryManager for Pages {
+// Allocations are aligned, separate, and released on drop.
+impl MemoryManager for Pages {
     fn code(&mut self, size: usize, align: u32, _: u32, name: &str) -> *mut u8 {
         assert!(!name.is_empty(), "{name}");
         self.alloc(size, align)
@@ -199,8 +198,7 @@ fn uses_custom_memory() {
 
     // The code is never run, because the memory is not executable.
     let engine = Engine::jit_with(module(&ctx), &EngineOpts::default(), pages(false)).unwrap();
-    // SAFETY: the variable has this type.
-    let count = unsafe { engine.get::<*const i32>("count") }.unwrap();
+    let count = engine.get::<*const i32>("count").unwrap();
     // SAFETY: the engine keeps the variable.
     assert_eq!(unsafe { **count }, 5);
     drop(engine);

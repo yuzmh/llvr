@@ -1,4 +1,16 @@
 //! Parsing of textual IR.
+//!
+//! ```
+//! use llvr_core::Context;
+//!
+//! let ctx = Context::new();
+//! let module = llvr_ir::parse(&ctx, "define void @f() {\n  ret void\n}")?;
+//! assert!(module.func("f").is_some());
+//!
+//! let err = llvr_ir::parse(&ctx, "define nonsense").unwrap_err();
+//! println!("{err}"); // with the line and column
+//! # Ok::<_, llvr_core::Error>(())
+//! ```
 
 use llvm_sys::ir_reader::LLVMParseIRInContext2;
 pub use llvr_core::Buffer;

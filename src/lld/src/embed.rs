@@ -33,11 +33,11 @@ impl Linker {
     /// Fails with the messages of LLD, if an argument contains a NUL, or if an
     /// earlier call crashed in a way that LLD cannot recover from.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// No other thread may use LLVM meanwhile, because LLD resets the global
     /// options of LLVM. Arguments that load plugins run their code.
-    pub unsafe fn run_embedded(&self) -> Result<String> {
+    pub fn run_embedded(&self) -> Result<String> {
         let args = [self.flavor.command()]
             .into_iter()
             .chain(self.as_args())

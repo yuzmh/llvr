@@ -5,8 +5,7 @@ use llvr::LLJIT;
 fn main() {
     let f = {
         let jit = LLJIT::new().unwrap();
-        // SAFETY: never runs.
-        unsafe { jit.get::<extern "C" fn()>("f") }.unwrap()
+        jit.get::<extern "C" fn()>("f").unwrap()
     };
     f();
 }

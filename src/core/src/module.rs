@@ -19,6 +19,19 @@ use crate::{
 /// Handles to the contents borrow the module. Building IR takes `&self`, since
 /// adding never invalidates a handle. Whatever may delete IR, such as running
 /// passes or linking, takes `&mut self` or `self` and so ends every borrow.
+///
+/// `Display` writes textual IR.
+///
+/// ```
+/// use llvr_core::{Context, Module};
+///
+/// let ctx = Context::new();
+/// let module = Module::new(&ctx, "m");
+/// module.add_func("f", ctx.void().func(&[ctx.i32()], false));
+///
+/// assert!(module.to_string().contains("declare void @f(i32)"));
+/// assert_eq!(module.funcs().count(), 1);
+/// ```
 pub struct Module<'c> {
     raw: LLVMModuleRef,
     life: PhantomData<&'c Context>,
@@ -35,11 +48,11 @@ impl<'c> Module<'c> {
 
     /// Takes ownership of a raw module.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid module that nothing else disposes, and its context
     /// must outlive the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMModuleRef) -> Self {
+    pub fn from_raw(raw: LLVMModuleRef) -> Self {
         Self {
             raw,
             life: PhantomData,

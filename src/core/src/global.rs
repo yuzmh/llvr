@@ -45,8 +45,7 @@ list! {
 /// Asserts that a value is a constant that may be used by a module.
 #[track_caller]
 pub fn expect_module(v: Value<'_>, module: LLVMModuleRef) {
-    // SAFETY: callers pass the module of a valid handle.
-    let usable = unsafe { v.usable_in(std::ptr::null_mut(), module) };
+    let usable = v.usable_in(std::ptr::null_mut(), module);
     assert!(
         v.is_const() && usable,
         "`{v}` is not a constant of this module"
@@ -242,13 +241,11 @@ impl<'m> Global<'m> {
 
     /// Deletes the variable.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The variable must have no remaining uses, and no handle to it may be
     /// used afterwards.
-    pub unsafe fn delete(self) {
-        crate::builder::invalidate();
-
+    pub fn delete(self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteGlobal(self.as_raw()) }
     }
@@ -290,25 +287,21 @@ impl<'m> IFunc<'m> {
 
     /// Detaches the indirect function from its module without deleting it.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The function must not be used while detached; it leaks.
-    pub unsafe fn detach(self) {
-        crate::builder::invalidate();
-
+    pub fn detach(self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMRemoveGlobalIFunc(self.as_raw()) }
     }
 
     /// Deletes the indirect function.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The function must have no remaining uses, and no handle to it may be
     /// used afterwards.
-    pub unsafe fn delete(self) {
-        crate::builder::invalidate();
-
+    pub fn delete(self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMEraseGlobalIFunc(self.as_raw()) }
     }

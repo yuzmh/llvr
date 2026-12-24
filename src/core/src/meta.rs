@@ -76,11 +76,11 @@ pub struct Metadata<'c> {
 impl<'c> Metadata<'c> {
     /// Wraps raw metadata.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be valid metadata of `ctx` that outlives the inferred
     /// lifetime.
-    pub unsafe fn from_raw(raw: LLVMMetadataRef, ctx: LLVMContextRef) -> Self {
+    pub fn from_raw(raw: LLVMMetadataRef, ctx: LLVMContextRef) -> Self {
         debug_assert!(!raw.is_null());
 
         Self {
@@ -92,12 +92,11 @@ impl<'c> Metadata<'c> {
 
     /// Wraps raw metadata that may be null.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// As for [`Metadata::from_raw`] if `raw` is not null.
     pub(crate) unsafe fn wrap(raw: LLVMMetadataRef, ctx: LLVMContextRef) -> Option<Self> {
-        // SAFETY: guaranteed by the caller.
-        (!raw.is_null()).then(|| unsafe { Self::from_raw(raw, ctx) })
+        (!raw.is_null()).then(|| Self::from_raw(raw, ctx))
     }
 
     /// Returns the raw metadata.
@@ -242,13 +241,13 @@ impl<'c> Metadata<'c> {
 
     /// Replaces an operand of a node.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// If the new contents equal those of another uniqued node, LLVM merges
     /// them and deletes this one, so no handle to it may be used afterwards.
     /// Debug information nodes require an operand of the matching kind.
     #[track_caller]
-    pub unsafe fn set_operand(self, idx: u32, op: Metadata<'c>) {
+    pub fn set_operand(self, idx: u32, op: Metadata<'c>) {
         self.expect_node();
         op.expect_ctx(self.ctx);
 
@@ -303,21 +302,21 @@ impl<'c> TempMetadata<'c> {
 
     /// Takes ownership of a temporary node.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `md` must be a temporary node that nothing else disposes.
-    pub unsafe fn from_meta(md: Metadata<'c>) -> Self {
+    pub fn from_meta(md: Metadata<'c>) -> Self {
         Self { md }
     }
 
     /// Returns the node, to use as an operand of others.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The handle must not be used once the temporary node is replaced or
     /// dropped. The same holds for a node built from it if replacement makes it
     /// equal to another node, because LLVM then merges them.
-    pub unsafe fn md(&self) -> Metadata<'c> {
+    pub fn md(&self) -> Metadata<'c> {
         self.md
     }
 

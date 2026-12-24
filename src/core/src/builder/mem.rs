@@ -17,9 +17,12 @@ use crate::{
 /// Memory.
 impl<'m> Builder<'m> {
     /// Allocates a value of `ty` on the stack.
+    #[inline]
     #[track_caller]
     pub fn alloca(&self, ty: Type<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+        }
 
         // SAFETY: the type is sized.
         with_cstr(name, |p| unsafe {
@@ -28,11 +31,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Allocates `len` values of `ty` on the stack.
+    #[inline]
     #[track_caller]
     pub fn array_alloca(&self, ty: Type<'m>, len: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
-        self.expect(len);
-        assert!(len.ty().is_int(), "the length must be an integer");
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            self.expect(len);
+            assert!(len.ty().is_int(), "the length must be an integer");
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -41,9 +47,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Calls `malloc` for a value of `ty`, declaring it if needed.
+    #[inline]
     #[track_caller]
     pub fn malloc(&self, ty: Type<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+        }
 
         // SAFETY: the type is sized.
         with_cstr(name, |p| unsafe {
@@ -52,11 +61,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Calls `malloc` for `len` values of `ty`, declaring it if needed.
+    #[inline]
     #[track_caller]
     pub fn array_malloc(&self, ty: Type<'m>, len: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
-        self.expect(len);
-        assert!(len.ty().is_int(), "the length must be an integer");
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            self.expect(len);
+            assert!(len.ty().is_int(), "the length must be an integer");
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -65,19 +77,25 @@ impl<'m> Builder<'m> {
     }
 
     /// Calls `free`, declaring it if needed.
+    #[inline]
     #[track_caller]
     pub fn free(&self, ptr: Value<'m>) -> Instruction<'m> {
-        self.expect_ptr(ptr);
+        if cfg!(debug_assertions) {
+            self.expect_ptr(ptr);
+        }
 
         // SAFETY: the operand is a pointer.
         unsafe { self.inst(LLVMBuildFree(self.raw, ptr.as_raw())) }
     }
 
     /// Loads a value of `ty`.
+    #[inline]
     #[track_caller]
     pub fn load(&self, ty: Type<'m>, ptr: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
-        self.expect_ptr(ptr);
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            self.expect_ptr(ptr);
+        }
 
         // SAFETY: the type is sized and the operand is a pointer.
         with_cstr(name, |p| unsafe {
@@ -86,10 +104,13 @@ impl<'m> Builder<'m> {
     }
 
     /// Stores a value.
+    #[inline]
     #[track_caller]
     pub fn store(&self, v: Value<'m>, ptr: Value<'m>) -> Instruction<'m> {
-        self.expect_sized(self.expect(v));
-        self.expect_ptr(ptr);
+        if cfg!(debug_assertions) {
+            self.expect_sized(self.expect(v));
+            self.expect_ptr(ptr);
+        }
 
         // SAFETY: the value is sized and the operand is a pointer.
         unsafe { self.inst(LLVMBuildStore(self.raw, v.as_raw(), ptr.as_raw())) }
@@ -98,6 +119,7 @@ impl<'m> Builder<'m> {
     /// Computes an address from elements of `ty`.
     ///
     /// Indices past the first select members, so they are checked against `ty`.
+    #[inline]
     #[track_caller]
     pub fn gep(
         &self,
@@ -107,18 +129,20 @@ impl<'m> Builder<'m> {
         flags: GepFlags,
         name: &str,
     ) -> Value<'m> {
-        self.expect_sized(ty);
-        let addr = self.expect(ptr);
-        assert!(
-            addr.is_ptr() || addr.scalar().is_ptr(),
-            "`{ptr}` is not a pointer"
-        );
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            let addr = self.expect(ptr);
+            assert!(
+                addr.is_ptr() || addr.scalar().is_ptr(),
+                "`{ptr}` is not a pointer"
+            );
 
-        for v in idx {
-            expect_int(self.expect(*v));
+            for v in idx {
+                expect_int(self.expect(*v));
+            }
+
+            expect_path(ty, idx.get(1..).unwrap_or(&[]));
         }
-
-        expect_path(ty, idx.get(1..).unwrap_or(&[]));
 
         // SAFETY: the indices are valid for the type.
         with_cstr(name, |p| unsafe {
@@ -135,6 +159,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Computes an address within an allocated object.
+    #[inline]
     #[track_caller]
     pub fn inbounds_gep(
         &self,
@@ -147,11 +172,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Computes the address of a struct member.
+    #[inline]
     #[track_caller]
     pub fn struct_gep(&self, ty: Type<'m>, ptr: Value<'m>, idx: u32, name: &str) -> Value<'m> {
-        self.expect_sized(ty);
-        self.expect_ptr(ptr);
-        assert!(ty.field(idx).is_some(), "`{ty}` has no member {idx}");
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
+            self.expect_ptr(ptr);
+            assert!(ty.field(idx).is_some(), "`{ty}` has no member {idx}");
+        }
 
         // SAFETY: the member exists.
         with_cstr(name, |p| unsafe {
@@ -166,9 +194,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Creates a private constant string and returns its address.
+    #[inline]
     #[track_caller]
     pub fn global_str(&self, text: &str, name: &str) -> Value<'m> {
-        self.expect_position();
+        if cfg!(debug_assertions) {
+            self.expect_position();
+        }
 
         // SAFETY: the builder is positioned, so it has a module.
         with_cstr(text, |t| {
@@ -193,6 +224,7 @@ impl<'m> Builder<'m> {
     /// Copies `len` bytes between buffers that do not overlap.
     ///
     /// Each buffer is paired with its alignment.
+    #[inline]
     #[track_caller]
     pub fn memcpy(
         &self,
@@ -200,7 +232,9 @@ impl<'m> Builder<'m> {
         src: (Value<'m>, u32),
         len: Value<'m>,
     ) -> Instruction<'m> {
-        self.expect_copy(dst, src, len);
+        if cfg!(debug_assertions) {
+            self.expect_copy(dst, src, len);
+        }
 
         // SAFETY: the operands and alignments are valid.
         unsafe {
@@ -218,6 +252,7 @@ impl<'m> Builder<'m> {
     /// Copies `len` bytes between buffers that may overlap.
     ///
     /// Each buffer is paired with its alignment.
+    #[inline]
     #[track_caller]
     pub fn memmove(
         &self,
@@ -225,7 +260,9 @@ impl<'m> Builder<'m> {
         src: (Value<'m>, u32),
         len: Value<'m>,
     ) -> Instruction<'m> {
-        self.expect_copy(dst, src, len);
+        if cfg!(debug_assertions) {
+            self.expect_copy(dst, src, len);
+        }
 
         // SAFETY: the operands and alignments are valid.
         unsafe {
@@ -241,11 +278,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Fills `len` bytes with an `i8` value.
+    #[inline]
     #[track_caller]
     pub fn memset(&self, dst: (Value<'m>, u32), v: Value<'m>, len: Value<'m>) -> Instruction<'m> {
-        self.expect_copy(dst, dst, len);
-        self.expect(v);
-        assert!(v.ty().is_int() && v.ty().bits() == 8, "expected an `i8`");
+        if cfg!(debug_assertions) {
+            self.expect_copy(dst, dst, len);
+            self.expect(v);
+            assert!(v.ty().is_int() && v.ty().bits() == 8, "expected an `i8`");
+        }
 
         // SAFETY: the operands and alignment are valid.
         unsafe {
@@ -260,30 +300,34 @@ impl<'m> Builder<'m> {
     }
 
     /// Orders memory accesses across a synchronization scope.
+    #[inline]
     #[track_caller]
     pub fn fence(&self, order: Ordering, scope: SyncScope<'m>) -> Instruction<'m> {
-        use Ordering::*;
+        if cfg!(debug_assertions) {
+            use Ordering::*;
 
-        self.expect_position();
-        assert!(
-            matches!(order, Acquire | Release | AcqRel | SeqCst),
-            "invalid fence ordering {order:?}"
-        );
+            self.expect_position();
+            assert!(
+                matches!(order, Acquire | Release | AcqRel | SeqCst),
+                "invalid fence ordering {order:?}"
+            );
 
-        let scope = scope.id_in(self.raw_ctx());
+            scope.expect_ctx(self.raw_ctx());
+        }
 
         // SAFETY: the ordering is valid for a fence.
         unsafe {
             self.inst(LLVMBuildFenceSyncScope(
                 self.raw,
                 order.into(),
-                scope,
+                scope.as_raw(),
                 c"".as_ptr(),
             ))
         }
     }
 
     /// Atomically updates memory and returns the previous value.
+    #[inline]
     #[track_caller]
     pub fn atomic_rmw(
         &self,
@@ -293,28 +337,30 @@ impl<'m> Builder<'m> {
         order: Ordering,
         scope: SyncScope<'m>,
     ) -> Instruction<'m> {
-        use RmwOp::*;
+        if cfg!(debug_assertions) {
+            use RmwOp::*;
 
-        self.expect_ptr(ptr);
-        self.expect(v);
-        assert!(
-            !matches!(order, Ordering::NotAtomic | Ordering::Unordered),
-            "invalid read-modify-write ordering {order:?}"
-        );
+            self.expect_ptr(ptr);
+            self.expect(v);
+            assert!(
+                !matches!(order, Ordering::NotAtomic | Ordering::Unordered),
+                "invalid read-modify-write ordering {order:?}"
+            );
 
-        match op {
-            FAdd | FSub | FMax | FMin | FMaximum | FMinimum | FMaximumNum | FMinimumNum => {
-                expect_float(v.ty())
+            match op {
+                FAdd | FSub | FMax | FMin | FMaximum | FMinimum | FMaximumNum | FMinimumNum => {
+                    expect_float(v.ty())
+                }
+                Xchg => assert!(
+                    v.ty().is_int() || v.ty().is_float() || v.ty().is_ptr(),
+                    "cannot exchange `{}`",
+                    v.ty()
+                ),
+                _ => expect_int(v.ty()),
             }
-            Xchg => assert!(
-                v.ty().is_int() || v.ty().is_float() || v.ty().is_ptr(),
-                "cannot exchange `{}`",
-                v.ty()
-            ),
-            _ => expect_int(v.ty()),
-        }
 
-        let scope = scope.id_in(self.raw_ctx());
+            scope.expect_ctx(self.raw_ctx());
+        }
 
         // SAFETY: the operands are valid for the operation.
         unsafe {
@@ -324,7 +370,7 @@ impl<'m> Builder<'m> {
                 ptr.as_raw(),
                 v.as_raw(),
                 order.into(),
-                scope,
+                scope.as_raw(),
             ))
         }
     }
@@ -332,6 +378,7 @@ impl<'m> Builder<'m> {
     /// Atomically replaces memory that equals `cmp`.
     ///
     /// The result is a pair of the previous value and an `i1` for success.
+    #[inline]
     #[track_caller]
     pub fn cmpxchg(
         &self,
@@ -341,22 +388,24 @@ impl<'m> Builder<'m> {
         order: (Ordering, Ordering),
         scope: SyncScope<'m>,
     ) -> Instruction<'m> {
-        use Ordering::*;
+        if cfg!(debug_assertions) {
+            use Ordering::*;
 
-        self.expect_ptr(ptr);
-        self.expect_pair(cmp, new);
-        assert!(
-            cmp.ty().is_int() || cmp.ty().is_ptr(),
-            "cannot compare and exchange `{}`",
-            cmp.ty()
-        );
-        assert!(
-            !matches!(order.0, NotAtomic | Unordered)
-                && matches!(order.1, Monotonic | Acquire | SeqCst),
-            "invalid compare-exchange orderings {order:?}"
-        );
+            self.expect_ptr(ptr);
+            self.expect_pair(cmp, new);
+            assert!(
+                cmp.ty().is_int() || cmp.ty().is_ptr(),
+                "cannot compare and exchange `{}`",
+                cmp.ty()
+            );
+            assert!(
+                !matches!(order.0, NotAtomic | Unordered)
+                    && matches!(order.1, Monotonic | Acquire | SeqCst),
+                "invalid compare-exchange orderings {order:?}"
+            );
 
-        let scope = scope.id_in(self.raw_ctx());
+            scope.expect_ctx(self.raw_ctx());
+        }
 
         // SAFETY: the operands and orderings are valid.
         unsafe {
@@ -367,7 +416,7 @@ impl<'m> Builder<'m> {
                 new.as_raw(),
                 order.0.into(),
                 order.1.into(),
-                scope,
+                scope.as_raw(),
             ))
         }
     }
@@ -401,9 +450,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Extracts a vector element.
+    #[inline]
     #[track_caller]
     pub fn extract_elem(&self, vec: Value<'m>, idx: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_lane(vec, idx);
+        if cfg!(debug_assertions) {
+            self.expect_lane(vec, idx);
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -417,6 +469,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Replaces a vector element.
+    #[inline]
     #[track_caller]
     pub fn insert_elem(
         &self,
@@ -425,8 +478,10 @@ impl<'m> Builder<'m> {
         idx: Value<'m>,
         name: &str,
     ) -> Value<'m> {
-        self.expect_lane(vec, idx);
-        expect_same(self.expect(v), vec.ty().elem());
+        if cfg!(debug_assertions) {
+            self.expect_lane(vec, idx);
+            expect_same(self.expect(v), vec.ty().elem());
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -441,11 +496,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Shuffles two vectors by a constant `i32` vector mask.
+    #[inline]
     #[track_caller]
     pub fn shuffle(&self, a: Value<'m>, b: Value<'m>, mask: Value<'m>, name: &str) -> Value<'m> {
-        self.expect_pair(a, b);
-        self.expect(mask);
-        expect_shuffle(a, b, mask);
+        if cfg!(debug_assertions) {
+            self.expect_pair(a, b);
+            self.expect(mask);
+            expect_shuffle(a, b, mask);
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
@@ -474,9 +532,12 @@ impl<'m> Builder<'m> {
     }
 
     /// Extracts an aggregate member.
+    #[inline]
     #[track_caller]
     pub fn extract(&self, agg: Value<'m>, idx: u32, name: &str) -> Value<'m> {
-        self.member(agg, idx);
+        if cfg!(debug_assertions) {
+            self.member(agg, idx);
+        }
 
         // SAFETY: the member exists.
         with_cstr(name, |p| unsafe {
@@ -485,10 +546,13 @@ impl<'m> Builder<'m> {
     }
 
     /// Replaces an aggregate member.
+    #[inline]
     #[track_caller]
     pub fn insert_value(&self, agg: Value<'m>, v: Value<'m>, idx: u32, name: &str) -> Value<'m> {
-        let ty = self.member(agg, idx);
-        expect_same(self.expect(v), ty);
+        if cfg!(debug_assertions) {
+            let ty = self.member(agg, idx);
+            expect_same(self.expect(v), ty);
+        }
 
         // SAFETY: the member exists and has the type of the value.
         with_cstr(name, |p| unsafe {
@@ -503,10 +567,13 @@ impl<'m> Builder<'m> {
     }
 
     /// Reads the next variadic argument.
+    #[inline]
     #[track_caller]
     pub fn va_arg(&self, list: Value<'m>, ty: Type<'m>, name: &str) -> Value<'m> {
-        self.expect_ptr(list);
-        self.expect_sized(ty);
+        if cfg!(debug_assertions) {
+            self.expect_ptr(list);
+            self.expect_sized(ty);
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {

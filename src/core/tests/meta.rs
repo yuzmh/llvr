@@ -21,8 +21,7 @@ fn nodes() {
     assert_eq!(node.value().md(), node);
 
     let temp = TempMetadata::new(&ctx, &[]);
-    // SAFETY: the handle is not used after `replace`, and `user` stays unique.
-    let user = Metadata::node(&ctx, &[Some(unsafe { temp.md() })]);
+    let user = Metadata::node(&ctx, &[Some(temp.md())]);
     temp.replace(node);
     assert_eq!(user.operands(), [Some(node)]);
 }
@@ -118,8 +117,7 @@ fn process() {
     assert_eq!(llvr_core::rt::version().0, 23);
     assert!(llvr_core::rt::is_multithreaded());
     assert!(llvr_core::rt::find_symbol("no_such_symbol_exists").is_none());
-    // SAFETY: the address is only compared.
-    unsafe { llvr_core::rt::add_symbol("llvr_test_symbol", 64 as *mut _) };
+    llvr_core::rt::add_symbol("llvr_test_symbol", 64 as *mut _);
     assert_eq!(
         llvr_core::rt::find_symbol("llvr_test_symbol")
             .unwrap()

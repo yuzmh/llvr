@@ -17,7 +17,7 @@ pub struct Symbol<'j, T> {
 impl<T: Copy> Symbol<'_, T> {
     /// Gives a type to an address.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `T` must be a function pointer or raw pointer that matches the code or
     /// data at the address, which must stay valid during the inferred lifetime.
@@ -25,7 +25,7 @@ impl<T: Copy> Symbol<'_, T> {
     /// # Errors
     ///
     /// Fails if the address is null.
-    pub unsafe fn new(addr: u64) -> Result<Self> {
+    pub fn new(addr: u64) -> Result<Self> {
         const {
             assert!(
                 size_of::<T>() == size_of::<usize>(),

@@ -16,6 +16,16 @@ type Handler = dyn FnMut(Diagnostic<'_>) + Send;
 /// Types and simple constants live as long as the context, so their handles
 /// borrow it. A context may move between threads but must not be shared:
 /// LLVM mutates it without synchronization, even when creating a type.
+///
+/// ```
+/// use llvr_core::Context;
+///
+/// let ctx = Context::new();
+/// let pair = ctx.i32().array(2);
+///
+/// assert_eq!(pair, ctx.i32().array(2));
+/// assert_eq!(ctx.i32().val(7).as_i64(), Some(7));
+/// ```
 pub struct Context {
     raw: LLVMContextRef,
     handler: Option<Box<Box<Handler>>>,
@@ -36,11 +46,11 @@ impl Context {
 
     /// Takes ownership of a raw context.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid context that nothing else disposes or uses from
     /// another thread. It must not be the global context.
-    pub unsafe fn from_raw(raw: LLVMContextRef) -> Self {
+    pub fn from_raw(raw: LLVMContextRef) -> Self {
         Self { raw, handler: None }
     }
 
@@ -71,8 +81,7 @@ impl Context {
             // as it is installed. LLVM reports diagnostics from the calling thread.
             let f = unsafe { &mut *data.cast::<Box<Handler>>() };
 
-            // SAFETY: `info` is valid for the duration of this call.
-            f(unsafe { Diagnostic::from_raw(info) });
+            f(Diagnostic::from_raw(info));
         }
 
         let mut handler: Box<Box<Handler>> = Box::new(Box::new(f));
@@ -105,11 +114,11 @@ impl Context {
 
     /// Installs a callback that LLVM may call periodically while compiling.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `data` must be valid for every call until the callback is replaced, and
     /// the callback must not touch the context.
-    pub unsafe fn set_yield(&mut self, f: llvm_sys::LLVMYieldCallback, data: *mut c_void) {
+    pub fn set_yield(&mut self, f: llvm_sys::LLVMYieldCallback, data: *mut c_void) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMContextSetYieldCallback(self.raw, f, data) }
     }
@@ -294,16 +303,11 @@ impl Context {
 
     /// A target extension type such as `target("spirv.VulkanBuffer", ...)`.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// LLVM terminates the process if a known extension type receives
     /// parameters that do not match its definition.
-    pub unsafe fn target_type<'a>(
-        &'a self,
-        name: &str,
-        types: &[Type<'a>],
-        ints: &[u32],
-    ) -> Type<'a> {
+    pub fn target_type<'a>(&'a self, name: &str, types: &[Type<'a>], ints: &[u32]) -> Type<'a> {
         // SAFETY: the slices are valid and LLVM does not modify them; the
         // parameters match the definition by contract.
         with_cstr(name, |p| unsafe {

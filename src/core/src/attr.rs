@@ -81,11 +81,11 @@ pub struct Attr<'c> {
 impl<'c> Attr<'c> {
     /// Wraps a raw attribute.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid attribute of `ctx`, which must outlive the
     /// inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMAttributeRef, ctx: LLVMContextRef) -> Self {
+    pub fn from_raw(raw: LLVMAttributeRef, ctx: LLVMContextRef) -> Self {
         Self {
             raw,
             ctx,
@@ -94,8 +94,7 @@ impl<'c> Attr<'c> {
     }
 
     unsafe fn wrap(raw: LLVMAttributeRef, ctx: LLVMContextRef) -> Option<Self> {
-        // SAFETY: guaranteed by the caller.
-        (!raw.is_null()).then(|| unsafe { Self::from_raw(raw, ctx) })
+        (!raw.is_null()).then(|| Self::from_raw(raw, ctx))
     }
 
     /// Returns the raw attribute.
@@ -368,9 +367,8 @@ macro_rules! attrs {
                     out
                 };
 
-                // SAFETY: the attributes belong to the context of the value.
                 raws.into_iter()
-                    .map(|a| unsafe { Attr::from_raw(a, self.raw_ctx()) })
+                    .map(|a| Attr::from_raw(a, self.raw_ctx()))
                     .collect()
             }
 

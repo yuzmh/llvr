@@ -210,10 +210,10 @@ impl<'b> ThinCodeGen<'b> {
 
     /// Sets LLVM command line options for the process.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// As for [`set_options`](super::set_options).
-    pub unsafe fn set_options(options: &[&str]) {
+    pub fn set_options(options: &[&str]) {
         // SAFETY: guaranteed by the caller. LLVM only reads the array.
         locked(|| with_strs(options, |p, n| unsafe { thinlto_debug_options(p, n) }))
     }

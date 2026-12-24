@@ -1,12 +1,11 @@
 error[E0597]: `jit` does not live long enough
-  --> tests/fail/symbol_outlives_jit.rs:9:18
-   |
- 6 |     let f = {
-   |         - borrow later stored here
- 7 |         let jit = LLJIT::new().unwrap();
-   |             --- binding `jit` declared here
- 8 |         // SAFETY: never runs.
- 9 |         unsafe { jit.get::<extern "C" fn()>("f") }.unwrap()
-   |                  ^^^ borrowed value does not live long enough
-10 |     };
-   |     - `jit` dropped here while still borrowed
+ --> tests/fail/symbol_outlives_jit.rs:8:9
+  |
+6 |     let f = {
+  |         - borrow later stored here
+7 |         let jit = LLJIT::new().unwrap();
+  |             --- binding `jit` declared here
+8 |         jit.get::<extern "C" fn()>("f").unwrap()
+  |         ^^^ borrowed value does not live long enough
+9 |     };
+  |     - `jit` dropped here while still borrowed

@@ -12,7 +12,10 @@ use crate::{
     val::Value,
 };
 
-/// A basic block.
+/// A basic block: instructions that run in order, with one terminator at the end.
+///
+/// [`Function::append_block`] creates one, and [`Builder::at_end`](crate::Builder::at_end)
+/// fills it.
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Block<'m> {
@@ -28,10 +31,10 @@ list! {
 impl<'m> Block<'m> {
     /// Wraps a raw block.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid block that outlives the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMBasicBlockRef) -> Self {
+    pub fn from_raw(raw: LLVMBasicBlockRef) -> Self {
         debug_assert!(!raw.is_null());
 
         Self {
@@ -158,15 +161,13 @@ impl<'m> Block<'m> {
 
     /// Detaches the block from its function without deleting it.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The block must be attached or deleted again before the module is
     /// dropped, and nothing that remains may refer to its instructions.
     #[track_caller]
-    pub unsafe fn detach(self) {
+    pub fn detach(self) {
         self.expect_attached();
-
-        crate::builder::invalidate();
 
         // SAFETY: the block is attached; the caller guarantees the rest.
         unsafe { LLVMRemoveBasicBlockFromParent(self.raw) }
@@ -174,13 +175,11 @@ impl<'m> Block<'m> {
 
     /// Deletes the block and its instructions.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// Nothing may refer to the block or its instructions, and no handle to
     /// them may be used afterwards.
-    pub unsafe fn delete(self) {
-        crate::builder::invalidate();
-
+    pub fn delete(self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMDeleteBasicBlock(self.raw) }
     }

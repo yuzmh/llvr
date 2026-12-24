@@ -39,10 +39,10 @@ impl Error {
 
     /// Consumes an `LLVMErrorRef`, turning null into success.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be null or an owned, unconsumed error.
-    pub unsafe fn check(raw: LLVMErrorRef) -> Result<()> {
+    pub fn check(raw: LLVMErrorRef) -> Result<()> {
         if raw.is_null() {
             return Ok(());
         }
@@ -68,20 +68,20 @@ impl Error {
 
     /// Releases an `LLVMErrorRef` without reading it.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be an owned, unconsumed error or null.
-    pub unsafe fn discard(raw: LLVMErrorRef) {
+    pub fn discard(raw: LLVMErrorRef) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMConsumeError(raw) }
     }
 
     /// Reports whether `raw` is a plain string error.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid, unconsumed error.
-    pub unsafe fn is_string(raw: LLVMErrorRef) -> bool {
+    pub fn is_string(raw: LLVMErrorRef) -> bool {
         // SAFETY: guaranteed by the caller; reading the type does not consume it.
         unsafe { LLVMGetErrorTypeId(raw) == LLVMGetStringErrorTypeId() }
     }
@@ -121,10 +121,10 @@ impl Message {
 
     /// Takes ownership of a string that `LLVMDisposeMessage` releases.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be null or an owned, NUL-terminated LLVM message.
-    pub unsafe fn from_raw(raw: *mut c_char) -> Self {
+    pub fn from_raw(raw: *mut c_char) -> Self {
         Self { raw }
     }
 
@@ -169,12 +169,11 @@ impl fmt::Debug for Message {
 
 /// Converts an out-parameter message into an error.
 ///
-/// # Safety
+/// # Contract
 ///
 /// `msg` must be null or an owned LLVM message.
-pub unsafe fn fail(msg: *mut c_char) -> Error {
-    // SAFETY: guaranteed by the caller.
-    let msg = unsafe { Message::from_raw(msg) };
+pub fn fail(msg: *mut c_char) -> Error {
+    let msg = Message::from_raw(msg);
 
     Error::new(&*msg)
 }
@@ -199,19 +198,20 @@ pub fn with_cstr<R>(text: &str, f: impl FnOnce(*const c_char) -> R) -> R {
         return f(buf.as_ptr().cast());
     }
 
-    let mut buf = Vec::with_capacity(text.len() + 1);
-    buf.extend_from_slice(text.as_bytes());
-    buf.push(0);
+    f(long_cstr(text).as_ptr().cast())
+}
 
-    f(buf.as_ptr().cast())
+#[cold]
+fn long_cstr(text: &str) -> Vec<u8> {
+    [text.as_bytes(), &[0]].concat()
 }
 
 /// Borrows `len` bytes at `ptr` as text, stopping at the first invalid byte.
 ///
-/// # Safety
+/// # Contract
 ///
 /// `ptr` must be null or valid for `len` bytes during `'a`.
-pub unsafe fn text<'a>(ptr: *const c_char, len: usize) -> &'a str {
+pub fn text<'a>(ptr: *const c_char, len: usize) -> &'a str {
     if ptr.is_null() || len == 0 {
         return "";
     }
@@ -222,10 +222,10 @@ pub unsafe fn text<'a>(ptr: *const c_char, len: usize) -> &'a str {
 
 /// Borrows a NUL-terminated string as text, stopping at the first invalid byte.
 ///
-/// # Safety
+/// # Contract
 ///
 /// `ptr` must be null or NUL-terminated and valid during `'a`.
-pub unsafe fn ctext<'a>(ptr: *const c_char) -> &'a str {
+pub fn ctext<'a>(ptr: *const c_char) -> &'a str {
     if ptr.is_null() {
         return "";
     }

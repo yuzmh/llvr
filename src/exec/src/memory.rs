@@ -12,12 +12,12 @@ use llvr_core::{
 ///
 /// Everything is released by dropping the manager. A panic aborts the process.
 ///
-/// # Safety
+/// # Contract
 ///
 /// Allocations must have the requested size and alignment, must not overlap,
 /// must be writable until [`MemoryManager::finalize`], and must stay valid until
 /// the manager is dropped. A failed allocation returns null.
-pub unsafe trait MemoryManager: Send + 'static {
+pub trait MemoryManager: Send + 'static {
     /// Allocates a section for code.
     fn code(&mut self, size: usize, align: u32, id: u32, name: &str) -> *mut u8;
 
@@ -48,10 +48,10 @@ pub struct Callbacks {
 
 /// Returns the functions that match the state of [`into_raw`].
 ///
-/// # Safety
+/// # Contract
 ///
 /// They may only be called with such a state, and not after destroying it.
-pub unsafe fn callbacks() -> Callbacks {
+pub fn callbacks() -> Callbacks {
     Callbacks {
         code,
         data,
@@ -67,7 +67,7 @@ pub fn into_raw(m: impl MemoryManager) -> *mut c_void {
 
 /// Borrows the manager of a callback.
 ///
-/// # Safety
+/// # Contract
 ///
 /// `state` must come from [`into_raw`] and not be destroyed yet. Nothing else may
 /// use it during `'a`.

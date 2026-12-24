@@ -16,11 +16,15 @@ use crate::{
     val::Value,
 };
 
-use llvm_sys::prelude::LLVMValueRef;
-
 /// Calls.
 impl<'m> Builder<'m> {
     /// Calls a function by its own type.
+    ///
+    /// This asks LLVM for the type. [`Builder::call_ptr`] takes one that is at
+    /// hand.
+    ///
+    /// A void call must have an empty name.
+    #[inline]
     #[track_caller]
     pub fn call(&self, func: Function<'m>, args: &[Value<'m>], name: &str) -> Value<'m> {
         *self.call_ptr(func.value_type(), *func, args, &[], name)
@@ -29,6 +33,7 @@ impl<'m> Builder<'m> {
     /// Calls a pointer or inline assembly as a function of type `ty`.
     ///
     /// A void call must have an empty name.
+    #[inline]
     #[track_caller]
     pub fn call_ptr(
         &self,
@@ -38,11 +43,13 @@ impl<'m> Builder<'m> {
         bundles: &[Bundle<'m>],
         name: &str,
     ) -> Instruction<'m> {
-        self.expect_callee(ty, func, args, bundles);
+        if cfg!(debug_assertions) {
+            self.expect_callee(ty, func, args, bundles, name);
+        }
 
         if bundles.is_empty() {
             // SAFETY: the callee and arguments are valid.
-            return with_cstr(void_name(ty, name), |p| unsafe {
+            return with_cstr(name, |p| unsafe {
                 self.inst(LLVMBuildCall2(
                     self.raw,
                     ty.as_raw(),
@@ -55,7 +62,7 @@ impl<'m> Builder<'m> {
         }
 
         // SAFETY: the callee, arguments and bundles are valid.
-        with_cstr(void_name(ty, name), |p| unsafe {
+        with_cstr(name, |p| unsafe {
             self.inst(LLVMBuildCallWithOperandBundles(
                 self.raw,
                 ty.as_raw(),
@@ -76,9 +83,14 @@ impl<'m> Builder<'m> {
         func: Value<'m>,
         args: &[Value<'m>],
         bundles: &[Bundle<'m>],
+        name: &str,
     ) {
         self.expect_ptr(func);
         self.expect_args(ty, args);
+        assert!(
+            name.is_empty() || ty.ret().kind() != TypeKind::Void,
+            "a void call has no name"
+        );
 
         for v in bundles.iter().flat_map(Bundle::args) {
             self.expect(v);
@@ -86,6 +98,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Calls a function that may unwind.
+    #[inline]
     #[track_caller]
     pub fn invoke(
         &self,
@@ -96,12 +109,14 @@ impl<'m> Builder<'m> {
         dests: (Block<'m>, Block<'m>),
         name: &str,
     ) -> Instruction<'m> {
-        self.expect_callee(ty, func, args, bundles);
-        self.expect_block(dests.0);
-        self.expect_block(dests.1);
+        if cfg!(debug_assertions) {
+            self.expect_callee(ty, func, args, bundles, name);
+            self.expect_block(dests.0);
+            self.expect_block(dests.1);
+        }
 
         // SAFETY: the callee, arguments, bundles and blocks are valid.
-        with_cstr(void_name(ty, name), |p| unsafe {
+        with_cstr(name, |p| unsafe {
             self.inst(LLVMBuildInvokeWithOperandBundles(
                 self.raw,
                 ty.as_raw(),
@@ -118,6 +133,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Calls inline assembly that may branch to one of several blocks.
+    #[inline]
     #[track_caller]
     pub fn callbr(
         &self,
@@ -128,15 +144,17 @@ impl<'m> Builder<'m> {
         dests: (Block<'m>, &[Block<'m>]),
         name: &str,
     ) -> Instruction<'m> {
-        self.expect_callee(ty, func, args, bundles);
-        self.expect_block(dests.0);
+        if cfg!(debug_assertions) {
+            self.expect_callee(ty, func, args, bundles, name);
+            self.expect_block(dests.0);
 
-        for block in dests.1 {
-            self.expect_block(*block);
+            for block in dests.1 {
+                self.expect_block(*block);
+            }
         }
 
         // SAFETY: the callee, arguments, bundles and blocks are valid.
-        with_cstr(void_name(ty, name), |p| unsafe {
+        with_cstr(name, |p| unsafe {
             self.inst(LLVMBuildCallBr(
                 self.raw,
                 ty.as_raw(),
@@ -154,54 +172,51 @@ impl<'m> Builder<'m> {
     }
 }
 
-/// LLVM asserts that void results have no name.
-fn void_name<'a>(ty: Type<'_>, name: &'a str) -> &'a str {
-    if !name.is_empty() && ty.ret().kind() == TypeKind::Void {
-        ""
-    } else {
-        name
-    }
-}
-
 /// Control flow.
 impl<'m> Builder<'m> {
     #[track_caller]
     fn ret_type(&self) -> Type<'m> {
-        self.expect_position();
-
-        // SAFETY: the builder is positioned in a function.
-        unsafe { Function::from_raw(self.func).value_type().ret() }
+        self.expect_position().value_type().ret()
     }
 
     /// Returns a value.
+    #[inline]
     #[track_caller]
     pub fn ret(&self, v: Value<'m>) -> Instruction<'m> {
-        expect_same(self.expect(v), self.ret_type());
+        if cfg!(debug_assertions) {
+            expect_same(self.expect(v), self.ret_type());
+        }
 
         // SAFETY: the value has the return type.
         unsafe { self.inst(LLVMBuildRet(self.raw, v.as_raw())) }
     }
 
     /// Returns nothing.
+    #[inline]
     #[track_caller]
     pub fn ret_void(&self) -> Instruction<'m> {
-        let ty = self.ret_type();
-        assert!(ty.kind() == TypeKind::Void, "the function returns `{ty}`");
+        if cfg!(debug_assertions) {
+            let ty = self.ret_type();
+            assert!(ty.kind() == TypeKind::Void, "the function returns `{ty}`");
+        }
 
         // SAFETY: the function returns nothing.
         unsafe { self.inst(LLVMBuildRetVoid(self.raw)) }
     }
 
     /// Returns several values as an aggregate.
+    #[inline]
     #[track_caller]
     pub fn ret_aggregate(&self, vals: &[Value<'m>]) -> Instruction<'m> {
-        let ty = self.ret_type();
-        let ok = matches!(ty.kind(), TypeKind::Struct | TypeKind::Array)
-            && ty.len() == vals.len() as u64;
-        assert!(ok, "`{ty}` does not hold {} values", vals.len());
+        if cfg!(debug_assertions) {
+            let ty = self.ret_type();
+            let ok = matches!(ty.kind(), TypeKind::Struct | TypeKind::Array)
+                && ty.len() == vals.len() as u64;
+            assert!(ok, "`{ty}` does not hold {} values", vals.len());
 
-        for (i, v) in vals.iter().enumerate() {
-            expect_same(self.expect(*v), ty.field_at(i as u32));
+            for (i, v) in vals.iter().enumerate() {
+                expect_same(self.expect(*v), ty.field_at(i as u32));
+            }
         }
 
         // SAFETY: the values match the aggregate.
@@ -215,25 +230,31 @@ impl<'m> Builder<'m> {
     }
 
     /// Branches unconditionally.
+    #[inline]
     #[track_caller]
     pub fn br(&self, dest: Block<'m>) -> Instruction<'m> {
-        self.expect_block(dest);
+        if cfg!(debug_assertions) {
+            self.expect_block(dest);
+        }
 
         // SAFETY: the block belongs to the function.
         unsafe { self.inst(LLVMBuildBr(self.raw, dest.as_raw())) }
     }
 
     /// Branches on an `i1`.
+    #[inline]
     #[track_caller]
     pub fn cond_br(&self, cond: Value<'m>, then: Block<'m>, other: Block<'m>) -> Instruction<'m> {
-        self.expect(cond);
-        self.expect_block(then);
-        self.expect_block(other);
-        assert!(
-            cond.ty().is_int() && cond.ty().bits() == 1,
-            "expected an `i1`, got `{}`",
-            cond.ty()
-        );
+        if cfg!(debug_assertions) {
+            self.expect(cond);
+            self.expect_block(then);
+            self.expect_block(other);
+            assert!(
+                cond.ty().is_int() && cond.ty().bits() == 1,
+                "expected an `i1`, got `{}`",
+                cond.ty()
+            );
+        }
 
         // SAFETY: the condition and blocks are valid.
         unsafe {
@@ -247,11 +268,14 @@ impl<'m> Builder<'m> {
     }
 
     /// Branches on an integer. Cases are added with [`Instruction::add_case`].
+    #[inline]
     #[track_caller]
     pub fn switch(&self, v: Value<'m>, default: Block<'m>, cases: u32) -> Instruction<'m> {
-        self.expect(v);
-        self.expect_block(default);
-        assert!(v.ty().is_int(), "expected an integer, got `{}`", v.ty());
+        if cfg!(debug_assertions) {
+            self.expect(v);
+            self.expect_block(default);
+            assert!(v.ty().is_int(), "expected an integer, got `{}`", v.ty());
+        }
 
         // SAFETY: the operands are valid.
         unsafe {
@@ -266,28 +290,37 @@ impl<'m> Builder<'m> {
 
     /// Branches to a block address. Destinations are added with
     /// [`Instruction::add_dest`].
+    #[inline]
     #[track_caller]
     pub fn indirect_br(&self, addr: Value<'m>, dests: u32) -> Instruction<'m> {
-        self.expect_ptr(addr);
+        if cfg!(debug_assertions) {
+            self.expect_ptr(addr);
+        }
 
         // SAFETY: the operand is a pointer.
         unsafe { self.inst(LLVMBuildIndirectBr(self.raw, addr.as_raw(), dests)) }
     }
 
     /// Marks a point that is never reached.
+    #[inline]
     #[track_caller]
     pub fn unreachable(&self) -> Instruction<'m> {
-        self.expect_position();
+        if cfg!(debug_assertions) {
+            self.expect_position();
+        }
 
         // SAFETY: the builder is positioned.
         unsafe { self.inst(LLVMBuildUnreachable(self.raw)) }
     }
 
     /// Creates a phi. Edges are added with [`Instruction::add_incoming`].
+    #[inline]
     #[track_caller]
     pub fn phi(&self, ty: Type<'m>, name: &str) -> Instruction<'m> {
-        self.expect_position();
-        ty.expect_elem(self.raw_ctx());
+        if cfg!(debug_assertions) {
+            self.expect_position();
+            ty.expect_elem(self.raw_ctx());
+        }
 
         // SAFETY: the type is first class.
         with_cstr(name, |p| unsafe {
@@ -299,6 +332,7 @@ impl<'m> Builder<'m> {
 /// Exception handling.
 impl<'m> Builder<'m> {
     /// Receives an exception. Clauses are added with [`Instruction::add_clause`].
+    #[inline]
     #[track_caller]
     pub fn landing_pad(
         &self,
@@ -307,10 +341,12 @@ impl<'m> Builder<'m> {
         clauses: u32,
         name: &str,
     ) -> Instruction<'m> {
-        self.expect_sized(ty);
+        if cfg!(debug_assertions) {
+            self.expect_sized(ty);
 
-        if let Some(func) = personality {
-            self.expect(*func);
+            if let Some(func) = personality {
+                self.expect(*func);
+            }
         }
 
         let func = personality.map_or(std::ptr::null_mut(), |f| f.as_raw());
@@ -322,22 +358,19 @@ impl<'m> Builder<'m> {
     }
 
     /// Continues unwinding an exception.
+    #[inline]
     #[track_caller]
     pub fn resume(&self, v: Value<'m>) -> Instruction<'m> {
-        self.expect(v);
+        if cfg!(debug_assertions) {
+            self.expect(v);
+        }
 
         // SAFETY: the operand is usable here.
         unsafe { self.inst(LLVMBuildResume(self.raw, v.as_raw())) }
     }
 
     #[track_caller]
-    fn pad_parent(&self, parent: Option<Instruction<'m>>) -> LLVMValueRef {
-        self.expect_position();
-
-        let Some(pad) = parent else {
-            return std::ptr::null_mut();
-        };
-
+    fn expect_pad(&self, pad: Instruction<'m>) {
         self.expect(*pad);
         assert!(
             matches!(
@@ -346,12 +379,11 @@ impl<'m> Builder<'m> {
             ),
             "`{pad}` is not a pad"
         );
-
-        pad.as_raw()
     }
 
     /// Dispatches an exception to handlers, which are added with
     /// [`Instruction::add_handler`].
+    #[inline]
     #[track_caller]
     pub fn catch_switch(
         &self,
@@ -360,12 +392,15 @@ impl<'m> Builder<'m> {
         handlers: u32,
         name: &str,
     ) -> Instruction<'m> {
-        let parent = self.pad_parent(parent);
-
-        if let Some(block) = unwind {
-            self.expect_block(block);
+        if cfg!(debug_assertions) {
+            self.expect_position();
+            parent.into_iter().for_each(|pad| self.expect_pad(pad));
+            unwind
+                .into_iter()
+                .for_each(|block| self.expect_block(block));
         }
 
+        let parent = parent.map_or(std::ptr::null_mut(), |pad| pad.as_raw());
         let unwind = unwind.map_or(std::ptr::null_mut(), Block::as_raw);
 
         // SAFETY: the operands are valid; LLVM accepts null for both.
@@ -375,6 +410,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Begins a catch handler of a catch switch.
+    #[inline]
     #[track_caller]
     pub fn catch_pad(
         &self,
@@ -382,20 +418,23 @@ impl<'m> Builder<'m> {
         args: &[Value<'m>],
         name: &str,
     ) -> Instruction<'m> {
-        let parent = self.pad_parent(Some(switch));
-        assert!(
-            switch.op() == Opcode::CatchSwitch,
-            "expected a catch switch"
-        );
-        args.iter().for_each(|v| {
-            self.expect(*v);
-        });
+        if cfg!(debug_assertions) {
+            self.expect(*switch);
+            assert!(
+                switch.op() == Opcode::CatchSwitch,
+                "expected a catch switch"
+            );
+
+            for v in args {
+                self.expect(*v);
+            }
+        }
 
         // SAFETY: the operands are valid.
         with_cstr(name, |p| unsafe {
             self.inst(LLVMBuildCatchPad(
                 self.raw,
-                parent,
+                switch.as_raw(),
                 Value::raw_slice(args),
                 args.len() as c_uint,
                 p,
@@ -404,6 +443,7 @@ impl<'m> Builder<'m> {
     }
 
     /// Begins a cleanup.
+    #[inline]
     #[track_caller]
     pub fn cleanup_pad(
         &self,
@@ -411,10 +451,16 @@ impl<'m> Builder<'m> {
         args: &[Value<'m>],
         name: &str,
     ) -> Instruction<'m> {
-        let parent = self.pad_parent(parent);
-        args.iter().for_each(|v| {
-            self.expect(*v);
-        });
+        if cfg!(debug_assertions) {
+            self.expect_position();
+            parent.into_iter().for_each(|pad| self.expect_pad(pad));
+
+            for v in args {
+                self.expect(*v);
+            }
+        }
+
+        let parent = parent.map_or(std::ptr::null_mut(), |pad| pad.as_raw());
 
         // SAFETY: the operands are valid; LLVM accepts a null parent.
         with_cstr(name, |p| unsafe {
@@ -429,24 +475,27 @@ impl<'m> Builder<'m> {
     }
 
     /// Leaves a catch handler.
+    #[inline]
     #[track_caller]
     pub fn catch_ret(&self, pad: Instruction<'m>, dest: Block<'m>) -> Instruction<'m> {
-        self.expect(*pad);
-        self.expect_block(dest);
-        assert!(pad.op() == Opcode::CatchPad, "expected a catch pad");
+        if cfg!(debug_assertions) {
+            self.expect(*pad);
+            self.expect_block(dest);
+            assert!(pad.op() == Opcode::CatchPad, "expected a catch pad");
+        }
 
         // SAFETY: the operands are valid.
         unsafe { self.inst(LLVMBuildCatchRet(self.raw, pad.as_raw(), dest.as_raw())) }
     }
 
     /// Leaves a cleanup, unwinding to the caller without a destination.
+    #[inline]
     #[track_caller]
     pub fn cleanup_ret(&self, pad: Instruction<'m>, dest: Option<Block<'m>>) -> Instruction<'m> {
-        self.expect(*pad);
-        assert!(pad.op() == Opcode::CleanupPad, "expected a cleanup pad");
-
-        if let Some(block) = dest {
-            self.expect_block(block);
+        if cfg!(debug_assertions) {
+            self.expect(*pad);
+            assert!(pad.op() == Opcode::CleanupPad, "expected a cleanup pad");
+            dest.into_iter().for_each(|block| self.expect_block(block));
         }
 
         let dest = dest.map_or(std::ptr::null_mut(), Block::as_raw);

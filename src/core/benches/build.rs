@@ -5,13 +5,12 @@
 //! interleaved, so changes of the clock frequency affect all of them.
 
 use std::{
-    cell::Cell,
     ffi::{CString, c_char},
     hint::black_box,
     time::Instant,
 };
 
-use llvm_sys::{LLVMTypeKind, LLVMValueKind, core::*, prelude::*};
+use llvm_sys::{core::*, prelude::*};
 use llvr_core::{Builder, Context, Function, GepFlags, IntPred, Module};
 
 /// Repetitions of the instruction sequence in one function.
@@ -19,121 +18,6 @@ const LEN: usize = 200;
 
 /// Measured functions for each variant.
 const SAMPLES: usize = 1500;
-
-/// Checks that a raw variant performs before it calls LLVM.
-trait Check {
-    fn new(func: LLVMValueRef) -> Self;
-    fn ints(&self, a: LLVMValueRef, b: LLVMValueRef);
-    fn made(&self, _v: LLVMValueRef, _ty: LLVMTypeRef) {}
-}
-
-/// No checks, as C would call LLVM.
-struct Raw;
-
-impl Check for Raw {
-    fn new(_: LLVMValueRef) -> Self {
-        Self
-    }
-
-    fn ints(&self, _: LLVMValueRef, _: LLVMValueRef) {}
-}
-
-/// Only checks which function owns the operands.
-struct Owner(LLVMValueRef);
-
-impl Owner {
-    fn owned(&self, v: LLVMValueRef) -> bool {
-        // SAFETY: the values are valid.
-        unsafe {
-            match LLVMGetValueKind(v) {
-                LLVMValueKind::LLVMInstructionValueKind => {
-                    LLVMGetBasicBlockParent(LLVMGetInstructionParent(v)) == self.0
-                }
-                LLVMValueKind::LLVMArgumentValueKind => LLVMGetParamParent(v) == self.0,
-                _ => true,
-            }
-        }
-    }
-}
-
-impl Check for Owner {
-    fn new(func: LLVMValueRef) -> Self {
-        Self(func)
-    }
-
-    fn ints(&self, a: LLVMValueRef, b: LLVMValueRef) {
-        assert!(self.owned(a) && self.owned(b));
-    }
-}
-
-/// Only checks the types of the operands.
-struct Types;
-
-impl Check for Types {
-    fn new(_: LLVMValueRef) -> Self {
-        Self
-    }
-
-    fn ints(&self, a: LLVMValueRef, b: LLVMValueRef) {
-        // SAFETY: the values are valid.
-        unsafe {
-            let ty = LLVMTypeOf(a);
-            assert!(ty == LLVMTypeOf(b));
-            assert!(LLVMGetTypeKind(ty) == LLVMTypeKind::LLVMIntegerTypeKind);
-        }
-    }
-}
-
-/// Both checks, remembering the last `N` checked values by address.
-struct Cached<const N: usize> {
-    owner: Owner,
-    slots: [Cell<(LLVMValueRef, LLVMTypeRef)>; N],
-}
-
-impl<const N: usize> Cached<N> {
-    fn slot(&self, v: LLVMValueRef) -> &Cell<(LLVMValueRef, LLVMTypeRef)> {
-        &self.slots[(v.addr() >> 4 ^ v.addr() >> 10) % N]
-    }
-
-    #[inline]
-    fn ty(&self, v: LLVMValueRef) -> LLVMTypeRef {
-        let (key, ty) = self.slot(v).get();
-
-        if key == v { ty } else { self.miss(v) }
-    }
-
-    #[cold]
-    fn miss(&self, v: LLVMValueRef) -> LLVMTypeRef {
-        assert!(self.owner.owned(v));
-
-        // SAFETY: the value is valid.
-        let ty = unsafe { LLVMTypeOf(v) };
-        self.slot(v).set((v, ty));
-
-        ty
-    }
-}
-
-impl<const N: usize> Check for Cached<N> {
-    fn new(func: LLVMValueRef) -> Self {
-        Self {
-            owner: Owner(func),
-            slots: [const { Cell::new((std::ptr::null_mut(), std::ptr::null_mut())) }; N],
-        }
-    }
-
-    fn ints(&self, a: LLVMValueRef, b: LLVMValueRef) {
-        let ty = self.ty(a);
-        assert!(ty == self.ty(b));
-
-        // SAFETY: the type is valid.
-        assert!(unsafe { LLVMGetTypeKind(ty) } == LLVMTypeKind::LLVMIntegerTypeKind);
-    }
-
-    fn made(&self, v: LLVMValueRef, ty: LLVMTypeRef) {
-        self.slot(v).set((v, ty));
-    }
-}
 
 /// A position in a new function `i32 (i32, i32, ptr)`.
 struct Site<'m> {
@@ -144,7 +28,7 @@ struct Site<'m> {
 
 impl Site<'_> {
     /// Times the construction of `LEN` repetitions with llvm-sys.
-    fn raw<C: Check>(&self, name: &str, body: impl Fn(LLVMBuilderRef, &C, *const c_char)) -> f64 {
+    fn raw(&self, name: &str, body: impl Fn(LLVMBuilderRef, *const c_char)) -> f64 {
         let name = CString::new(name).unwrap();
 
         // SAFETY: the builder is disposed before the context.
@@ -153,8 +37,7 @@ impl Site<'_> {
             LLVMPositionBuilderAtEnd(b, self.func.append_block("").as_raw());
 
             let start = Instant::now();
-            let check = C::new(self.func.as_raw());
-            body(b, &check, name.as_ptr());
+            body(b, name.as_ptr());
             let time = start.elapsed();
 
             LLVMDisposeBuilder(b);
@@ -164,31 +47,21 @@ impl Site<'_> {
     }
 
     /// Integer arithmetic with llvm-sys.
-    fn raw_arith<C: Check>(&self, name: &str) -> f64 {
-        self.raw::<C>(name, |b, check, p| {
+    fn raw_arith(&self, name: &str) -> f64 {
+        self.raw(name, |b, p| {
             // SAFETY: the operands have the right types and belong to the function.
             unsafe {
-                let ty = self.ctx.i32().as_raw();
                 let func = self.func.as_raw();
                 let (x, y) = (LLVMGetParam(func, 0), LLVMGetParam(func, 1));
                 let mut v = x;
 
-                macro_rules! op {
-                    ($f:ident, $a:expr, $b:expr) => {{
-                        check.ints($a, $b);
-                        let v = $f(b, $a, $b, p);
-                        check.made(v, ty);
-                        v
-                    }};
-                }
-
                 for _ in 0..LEN {
-                    let a = op!(LLVMBuildAdd, v, y);
-                    let m = op!(LLVMBuildMul, a, x);
-                    let s = op!(LLVMBuildSub, m, v);
-                    let e = op!(LLVMBuildXor, s, a);
-                    let h = op!(LLVMBuildShl, e, y);
-                    v = op!(LLVMBuildAnd, h, m);
+                    let a = LLVMBuildAdd(b, v, y, p);
+                    let m = LLVMBuildMul(b, a, x, p);
+                    let s = LLVMBuildSub(b, m, v, p);
+                    let e = LLVMBuildXor(b, s, a, p);
+                    let h = LLVMBuildShl(b, e, y, p);
+                    v = LLVMBuildAnd(b, h, m, p);
                 }
 
                 black_box(v);
@@ -220,7 +93,7 @@ impl Site<'_> {
 
     /// Address computation, a load, a comparison and a store with llvm-sys.
     fn raw_memory(&self, name: &str) -> f64 {
-        self.raw::<Raw>(name, |b, _, p| {
+        self.raw(name, |b, p| {
             // SAFETY: the operands have the right types and belong to the function.
             unsafe {
                 let ty = self.ctx.i32().as_raw();
@@ -263,7 +136,7 @@ impl Site<'_> {
 
     /// Calls of the function itself with llvm-sys.
     fn raw_calls(&self, name: &str) -> f64 {
-        self.raw::<Raw>(name, |b, _, p| {
+        self.raw(name, |b, p| {
             // SAFETY: the operands have the right types and belong to the function.
             unsafe {
                 let func = self.func.as_raw();
@@ -339,12 +212,7 @@ fn compare(title: &str, insts: usize, name: &str, cases: &[Case]) {
 
 fn main() {
     let arith: &[Case] = &[
-        ("llvm-sys", |s, n| s.raw_arith::<Raw>(n)),
-        ("+ owner check", |s, n| s.raw_arith::<Owner>(n)),
-        ("+ type check", |s, n| s.raw_arith::<Types>(n)),
-        ("+ both, 16 cached", |s, n| s.raw_arith::<Cached<16>>(n)),
-        ("+ both, 64 cached", |s, n| s.raw_arith::<Cached<64>>(n)),
-        ("+ both, 256 cached", |s, n| s.raw_arith::<Cached<256>>(n)),
+        ("llvm-sys", |s, n| s.raw_arith(n)),
         ("llvr", |s, n| s.arith(n)),
     ];
 

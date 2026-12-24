@@ -1,10 +1,8 @@
 //! Instruction construction.
 
-use std::{cell::Cell, fmt, marker::PhantomData};
+use std::{fmt, marker::PhantomData};
 
 use llvm_sys::{core::*, prelude::*};
-
-use cache::Cache;
 
 use crate::{
     block::Block,
@@ -19,166 +17,217 @@ use crate::{
 };
 
 mod arith;
-mod cache;
 mod flow;
 mod mem;
 
-pub use cache::invalidate;
-
-/// Appends instructions to blocks of one module.
+/// Appends instructions to blocks.
 ///
-/// Every method checks what release builds of LLVM do not: the operand types,
-/// and that each operand belongs to the current function or module. Violations
-/// panic. Semantic rules that only affect the validity of the IR, such as
-/// dominance, are left to the verifier of `llvr::ana`.
+/// # Cost
+///
+/// A builder is the pointer that LLVM returned, and in a release build each
+/// method is only the call of LLVM. Two of them do more:
+///
+/// - a name that is not empty is copied to the stack, since LLVM-C wants a NUL
+///   after it, or to the heap from 64 bytes,
+/// - [`Builder::call`] asks LLVM for the type of the function, which
+///   [`Builder::call_ptr`] takes from its caller.
+///
+/// # Checks
+///
+/// Debug builds check what LLVM does not, and panic with the operand that is
+/// wrong:
+///
+/// - the builder has an insertion point,
+/// - operands have the types that the instruction takes,
+/// - operands belong to the current function or module.
+///
+/// Checks in a release build need one setting in `Cargo.toml`:
+///
+/// ```toml
+/// [profile.release.package.llvr-core]
+/// debug-assertions = true
+/// ```
+///
+/// Rules that only affect the validity of the IR, such as dominance, are left to
+/// the verifier of `llvr::ana`.
+///
+/// # Results
 ///
 /// Constant operands fold, so a result is a [`Value`] and not always an
 /// instruction. Use [`Value::as_inst`] to set flags or metadata.
 ///
-/// The builder remembers operands that it has checked. Code that deletes values
-/// of the module through llvm-sys must create a new builder afterwards.
+/// ```
+/// use llvr_core::{Builder, Context, Module};
+///
+/// let ctx = Context::new();
+/// let module = Module::new(&ctx, "m");
+/// let i32 = ctx.i32();
+/// let f = module.add_func("square", i32.func(&[i32], false));
+///
+/// let mut b = Builder::new(&module);
+/// b.at_end(f.append_block("entry"));
+/// let x = f.param(0)?;
+/// b.ret(b.mul(x, x, "y"));
+///
+/// assert!(f.to_string().contains("%y = mul i32 %0, %0"));
+/// # Ok::<_, llvr_core::Error>(())
+/// ```
 pub struct Builder<'m> {
     raw: LLVMBuilderRef,
-    func: LLVMValueRef,
-    pub(crate) module: LLVMModuleRef,
-    cache: Cache,
-    sized: Cell<LLVMTypeRef>,
     life: PhantomData<Value<'m>>,
 }
 
 impl<'m> Builder<'m> {
     /// Creates an unpositioned builder.
+    ///
+    /// # Contract
+    ///
+    /// Everything that the builder receives must meet the conditions of
+    /// [`Builder`], which only debug builds check. In a release build, an operand
+    /// of the wrong type or of another function is undefined behavior.
+    #[inline]
     pub fn new(module: &'m Module<'_>) -> Self {
         // SAFETY: the module and its context are valid; the result is owned.
         let raw = unsafe { LLVMCreateBuilderInContext(module.raw_ctx()) };
 
         Self {
             raw,
-            func: std::ptr::null_mut(),
-            module: module.as_raw(),
-            cache: Cache::new(),
-            sized: Cell::new(std::ptr::null_mut()),
             life: PhantomData,
         }
     }
 
     /// Returns the raw builder.
+    #[inline]
     pub fn as_raw(&self) -> LLVMBuilderRef {
         self.raw
     }
 
     /// Returns the raw context.
+    #[inline]
     pub fn raw_ctx(&self) -> LLVMContextRef {
         // SAFETY: the builder is valid.
         unsafe { LLVMGetBuilderContext(self.raw) }
     }
 
     #[track_caller]
-    fn enter(&mut self, block: Block<'m>) {
-        let func = block.func().expect("the block belongs to no function");
+    fn expect_enter(&self, block: Option<Block<'m>>) {
+        let func = block.expect("the instruction is detached").func();
+        let func = func.expect("the block belongs to no function");
         assert!(
-            func.raw_module() == self.module,
-            "the block belongs to another module"
+            func.raw_ctx() == self.raw_ctx(),
+            "the block belongs to another context"
         );
-
-        if self.func != func.as_raw() {
-            self.func = func.as_raw();
-            self.cache.clear();
-        }
     }
 
     /// Appends the next instructions to a block.
+    #[inline]
     #[track_caller]
     pub fn at_end(&mut self, block: Block<'m>) {
-        self.enter(block);
+        if cfg!(debug_assertions) {
+            self.expect_enter(Some(block));
+        }
 
-        // SAFETY: the block belongs to the module.
+        // SAFETY: the block belongs to a function.
         unsafe { LLVMPositionBuilderAtEnd(self.raw, block.as_raw()) }
     }
 
     /// Inserts the next instructions before `inst`, after its debug records.
+    #[inline]
     #[track_caller]
     pub fn before(&mut self, inst: Instruction<'m>) {
-        self.enter(inst.block().expect("the instruction is detached"));
+        if cfg!(debug_assertions) {
+            self.expect_enter(inst.block());
+        }
 
-        // SAFETY: the instruction is attached and belongs to the module.
+        // SAFETY: the instruction is attached.
         unsafe { LLVMPositionBuilderBefore(self.raw, inst.as_raw()) }
     }
 
     /// Inserts the next instructions before `inst` and its debug records.
+    #[inline]
     #[track_caller]
     pub fn before_records(&mut self, inst: Instruction<'m>) {
-        self.enter(inst.block().expect("the instruction is detached"));
+        if cfg!(debug_assertions) {
+            self.expect_enter(inst.block());
+        }
 
-        // SAFETY: the instruction is attached and belongs to the module.
+        // SAFETY: the instruction is attached.
         unsafe { LLVMPositionBuilderBeforeInstrAndDbgRecords(self.raw, inst.as_raw()) }
     }
 
     /// Forgets the insertion point.
+    #[inline]
     pub fn clear(&mut self) {
-        self.func = std::ptr::null_mut();
-        self.cache.clear();
-
         // SAFETY: the builder is valid.
         unsafe { LLVMClearInsertionPosition(self.raw) }
     }
 
     /// Sets or clears the debug location of the next instructions.
+    #[inline]
     #[track_caller]
     pub fn set_debug_loc(&mut self, loc: Option<Metadata<'m>>) {
-        let raw = loc.map_or(std::ptr::null_mut(), |md| {
+        if cfg!(debug_assertions)
+            && let Some(md) = loc
+        {
             md.expect_ctx(self.raw_ctx());
             assert!(
                 md.kind() == MetadataKind::Location,
                 "expected a debug location"
             );
-
-            md.as_raw()
-        });
+        }
+        let raw = loc.map_or(std::ptr::null_mut(), Metadata::as_raw);
 
         // SAFETY: the metadata is null or a location of this context.
         unsafe { LLVMSetCurrentDebugLocation2(self.raw, raw) }
     }
 
     /// Returns the debug location of the next instructions.
+    #[inline]
     pub fn debug_loc(&self) -> Option<Metadata<'m>> {
         // SAFETY: the result is null if there is no location.
         unsafe { Metadata::wrap(LLVMGetCurrentDebugLocation2(self.raw), self.raw_ctx()) }
     }
 
     /// Copies the current debug location to an instruction.
+    #[inline]
     #[track_caller]
     pub fn copy_debug_loc(&self, inst: Instruction<'m>) {
-        assert!(
-            inst.raw_ctx() == self.raw_ctx(),
-            "the instruction belongs to another context"
-        );
+        if cfg!(debug_assertions) {
+            assert!(
+                inst.raw_ctx() == self.raw_ctx(),
+                "the instruction belongs to another context"
+            );
+        }
 
         // SAFETY: the instruction belongs to this context.
         unsafe { LLVMSetInstDebugLocation(self.raw, inst.as_raw()) }
     }
 
     /// Sets or clears the `fpmath` node of the next floating-point instructions.
+    #[inline]
     #[track_caller]
     pub fn set_fp_math(&mut self, md: Option<Metadata<'m>>) {
-        let raw = md.map_or(std::ptr::null_mut(), |md| {
+        if cfg!(debug_assertions)
+            && let Some(md) = md
+        {
             md.expect_ctx(self.raw_ctx());
             md.expect_node();
-
-            md.as_raw()
-        });
+        }
+        let raw = md.map_or(std::ptr::null_mut(), Metadata::as_raw);
 
         // SAFETY: the metadata is null or a node of this context.
         unsafe { LLVMBuilderSetDefaultFPMathTag(self.raw, raw) }
     }
 
     /// Returns the `fpmath` node of the next floating-point instructions.
+    #[inline]
     pub fn fp_math(&self) -> Option<Metadata<'m>> {
         // SAFETY: the result is null if there is no node.
         unsafe { Metadata::wrap(LLVMBuilderGetDefaultFPMathTag(self.raw), self.raw_ctx()) }
     }
 
     /// Returns the block that receives instructions.
+    #[inline]
     pub fn block(&self) -> Option<Block<'m>> {
         // SAFETY: the result is null if there is no insertion point.
         unsafe {
@@ -188,24 +237,21 @@ impl<'m> Builder<'m> {
     }
 
     /// Returns the function that receives instructions.
+    #[inline]
     pub fn func(&self) -> Option<Function<'m>> {
-        // SAFETY: the function is null or valid.
-        unsafe { Function::wrap(self.func) }
+        self.block()?.func()
     }
 
     /// Inserts a detached instruction.
+    #[inline]
     #[track_caller]
     pub fn insert(&self, inst: Instruction<'m>, name: &str) {
-        assert!(inst.block().is_none(), "the instruction is attached");
-        self.expect_position();
-
-        for v in inst.operands() {
-            // SAFETY: the builder keeps its function and module valid.
-            let usable = unsafe { v.usable_in(self.func, self.module) };
-            assert!(
-                v.as_block().is_some() || usable,
-                "`{v}` belongs to another function"
-            );
+        if cfg!(debug_assertions) {
+            self.expect_position();
+            assert!(inst.block().is_none(), "the instruction is attached");
+            for v in inst.operands().filter(|v| v.as_block().is_none()) {
+                self.expect(v);
+            }
         }
 
         // SAFETY: the instruction is detached and its operands are usable here.
@@ -214,37 +260,22 @@ impl<'m> Builder<'m> {
         })
     }
 
+    /// Returns the current function.
     #[track_caller]
-    fn expect_position(&self) {
-        assert!(!self.func.is_null(), "the builder has no insertion point");
+    fn expect_position(&self) -> Function<'m> {
+        self.func().expect("the builder has no insertion point")
     }
 
     /// Checks that a value may be used here and returns its type.
-    #[inline]
     #[track_caller]
     fn expect(&self, v: Value<'m>) -> Type<'m> {
-        match self.cache.get(v.as_raw()) {
-            // SAFETY: the cache only holds types of this context.
-            Some(ty) => unsafe { Type::from_raw(ty) },
-            None => self.expect_new(v),
-        }
-    }
-
-    #[cold]
-    #[track_caller]
-    fn expect_new(&self, v: Value<'m>) -> Type<'m> {
-        self.expect_position();
-        // SAFETY: the position was checked and the module is borrowed.
-        let usable = unsafe { v.usable_in(self.func, self.module) };
+        let func = self.expect_position();
+        let usable = v.usable_in(func.as_raw(), func.raw_module());
         assert!(usable, "`{v}` belongs to another function or module");
 
-        let ty = v.ty();
-        self.cache.set(v.as_raw(), ty.as_raw());
-
-        ty
+        v.ty()
     }
 
-    #[inline]
     #[track_caller]
     fn expect_pair(&self, a: Value<'m>, b: Value<'m>) -> Type<'m> {
         let ty = self.expect(a);
@@ -253,32 +284,23 @@ impl<'m> Builder<'m> {
         ty
     }
 
-    #[inline]
     #[track_caller]
     fn expect_ptr(&self, v: Value<'m>) {
         assert!(self.expect(v).is_ptr(), "`{v}` is not a pointer");
     }
 
-    #[inline]
     #[track_caller]
     fn expect_sized(&self, ty: Type<'m>) {
         self.expect_position();
 
-        // A type never loses its size, so the last one needs no check.
-        if self.sized.get() == ty.as_raw() {
-            return;
-        }
-
         ty.expect_ctx(self.raw_ctx());
         assert!(ty.is_sized(), "`{ty}` has no size");
-        self.sized.set(ty.as_raw());
     }
 
     #[track_caller]
     fn expect_block(&self, block: Block<'m>) {
-        self.expect_position();
         assert!(
-            block.func().is_some_and(|f| f.as_raw() == self.func),
+            block.func() == Some(self.expect_position()),
             "the block belongs to another function"
         );
     }
@@ -290,21 +312,8 @@ impl<'m> Builder<'m> {
             "`{ty}` is not a function type"
         );
 
-        // Signatures rarely exceed this many parameters, so checking a call
-        // does not allocate.
-        let count = ty.param_count() as usize;
-        let mut inline = [std::ptr::null_mut(); 16];
-        let mut heap = Vec::new();
-        let params = if count <= inline.len() {
-            &mut inline[..count]
-        } else {
-            heap.resize(count, std::ptr::null_mut());
-            &mut heap[..]
-        };
-
-        // SAFETY: the buffer has the length LLVM writes.
-        unsafe { LLVMGetParamTypes(ty.as_raw(), params.as_mut_ptr()) };
-
+        let params = ty.params();
+        let count = params.len();
         assert!(
             args.len() == count || (ty.is_variadic() && args.len() > count),
             "expected {count} arguments, got {}",
@@ -315,39 +324,24 @@ impl<'m> Builder<'m> {
             let ty = self.expect(*v);
 
             if let Some(want) = params.get(i) {
-                // SAFETY: parameter types are valid.
-                expect_same(ty, unsafe { Type::from_raw(*want) });
+                expect_same(ty, *want);
             }
         }
     }
 
-    fn out(&self, raw: LLVMValueRef) -> Value<'m> {
-        // SAFETY: LLVM returns a value of this function, or a constant.
-        let v = unsafe { Value::from_raw(raw) };
-        self.cache.set(raw, v.ty().as_raw());
-
-        v
-    }
-
-    /// Wraps a result whose type is known.
+    /// Wraps a result.
     #[inline]
-    fn out_as(&self, raw: LLVMValueRef, ty: Type<'m>) -> Value<'m> {
-        self.cache.set(raw, ty.as_raw());
-
-        // SAFETY: LLVM returns a value of this function, or a constant.
-        unsafe { Value::from_raw(raw) }
+    fn out(&self, raw: LLVMValueRef) -> Value<'m> {
+        Value::from_raw(raw)
     }
 
+    /// Wraps the result of a function that always creates an instruction.
+    #[inline]
     fn inst(&self, raw: LLVMValueRef) -> Instruction<'m> {
-        // SAFETY: only called for builders that always create an instruction.
-        let inst = unsafe { Instruction::from_raw(raw) };
-        self.cache.set(raw, inst.ty().as_raw());
-
-        inst
+        Instruction::from_raw(raw)
     }
 }
 
-#[inline]
 #[track_caller]
 fn expect_same(ty: Type<'_>, want: Type<'_>) {
     assert!(
@@ -356,7 +350,6 @@ fn expect_same(ty: Type<'_>, want: Type<'_>) {
     );
 }
 
-#[inline]
 #[track_caller]
 fn expect_int(ty: Type<'_>) {
     assert!(
@@ -365,7 +358,6 @@ fn expect_int(ty: Type<'_>) {
     );
 }
 
-#[inline]
 #[track_caller]
 fn expect_float(ty: Type<'_>) {
     assert!(

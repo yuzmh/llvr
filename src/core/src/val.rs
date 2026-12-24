@@ -21,8 +21,8 @@ use crate::{
 ///
 /// The handle is one pointer wide. Its lifetime ties it to the module, or to
 /// the context for constants that do not refer to globals. Within that
-/// lifetime only `unsafe` functions can delete the value, so safe code never
-/// observes a dangling handle.
+/// lifetime only functions with a contract, such as [`Instruction::erase`], can
+/// delete the value.
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Value<'m> {
@@ -41,17 +41,16 @@ macro_rules! refine {
         impl<'m> $name<'m> {
             /// Wraps a raw value.
             ///
-            /// # Safety
+            /// # Contract
             ///
             #[doc = concat!("`raw` must be a valid ", $what, " that outlives the inferred lifetime.")]
-            pub unsafe fn from_raw(raw: llvm_sys::prelude::LLVMValueRef) -> Self {
-                // SAFETY: guaranteed by the caller.
-                Self(unsafe { $crate::val::Value::from_raw(raw) })
+            pub fn from_raw(raw: llvm_sys::prelude::LLVMValueRef) -> Self {
+                Self($crate::val::Value::from_raw(raw))
             }
 
             /// Wraps a raw value that may be null.
             ///
-            /// # Safety
+            /// # Contract
             ///
             /// As for `from_raw` if `raw` is not null.
             pub(crate) unsafe fn wrap(raw: llvm_sys::prelude::LLVMValueRef) -> Option<Self> {
@@ -119,7 +118,7 @@ macro_rules! list {
         impl<'m> $name<'m> {
             /// Creates an iterator from the first and last elements.
             ///
-            /// # Safety
+            /// # Contract
             ///
             /// Both must be null or the ends of one valid list.
             pub(crate) unsafe fn new(first: $raw, last: $raw) -> Self {
@@ -169,10 +168,10 @@ macro_rules! list {
 impl<'m> Value<'m> {
     /// Wraps a raw value.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid value that outlives the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMValueRef) -> Self {
+    pub fn from_raw(raw: LLVMValueRef) -> Self {
         debug_assert!(!raw.is_null());
 
         Self {
@@ -188,7 +187,7 @@ impl<'m> Value<'m> {
 
     /// Wraps a raw value that may be null.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// As for [`Value::from_raw`] if `raw` is not null.
     pub(crate) unsafe fn wrap(raw: LLVMValueRef) -> Option<Self> {
@@ -215,11 +214,11 @@ impl<'m> Value<'m> {
     /// Release builds of LLVM do not check this, and violating it leaves use
     /// lists that dangle once the other owner is dropped.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The module must be valid, and the function valid or null.
     #[doc(hidden)]
-    pub unsafe fn usable_in(self, func: LLVMValueRef, module: LLVMModuleRef) -> bool {
+    pub fn usable_in(self, func: LLVMValueRef, module: LLVMModuleRef) -> bool {
         use ValueKind::*;
 
         // SAFETY: each accessor matches the kind of the value, and the caller
@@ -402,12 +401,12 @@ impl<'m> Value<'m> {
 
     /// Replaces one operand.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The operand must be legal for this user: constants must stay valid
     /// constants, and both values must belong to the same function or module.
     #[track_caller]
-    pub unsafe fn set_operand(self, idx: u32, v: Value<'m>) {
+    pub fn set_operand(self, idx: u32, v: Value<'m>) {
         assert!(idx < self.operand_count(), "operand {idx} is out of range");
 
         // SAFETY: the index is in range and the caller guarantees the rest.
@@ -442,16 +441,14 @@ impl<'m> Value<'m> {
 
     /// Replaces every use of the value.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `new` must be usable wherever the value is, so both must belong to the
     /// same function or module, or `new` must be a constant.
     #[track_caller]
-    pub unsafe fn replace_uses(self, new: Value<'m>) {
+    pub fn replace_uses(self, new: Value<'m>) {
         assert!(self != new, "a value cannot replace itself");
         assert!(self.ty() == new.ty(), "the replacement has another type");
-
-        crate::builder::invalidate();
 
         // SAFETY: the types match and the caller guarantees the ownership.
         unsafe { LLVMReplaceAllUsesWith(self.raw, new.raw) }
@@ -752,11 +749,11 @@ impl<'m> Value<'m> {
 
     /// Constant address computation over elements of type `ty`.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The indices must be valid for `ty`; LLVM does not check them.
     #[track_caller]
-    pub unsafe fn const_gep(self, ty: Type<'m>, idx: &[Value<'m>], flags: GepFlags) -> Value<'m> {
+    pub fn const_gep(self, ty: Type<'m>, idx: &[Value<'m>], flags: GepFlags) -> Value<'m> {
         self.expect_const(ty.raw_ctx());
         assert!(self.ty().scalar().is_ptr(), "`{self}` is not a pointer");
 
@@ -889,10 +886,10 @@ pub struct Use<'m> {
 impl Use<'_> {
     /// Reads a raw use.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be valid, and its values must outlive the inferred lifetime.
-    pub unsafe fn from_raw(raw: LLVMUseRef) -> Self {
+    pub fn from_raw(raw: LLVMUseRef) -> Self {
         // SAFETY: guaranteed by the caller.
         unsafe {
             Self {

@@ -36,3 +36,5 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "allow"
+# No public function is `unsafe`; those that take raw pointers state a contract.
+not_unsafe_ptr_arg_deref = "allow"

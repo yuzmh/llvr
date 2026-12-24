@@ -149,8 +149,7 @@ impl<'c> Engine<'c> {
 
         // LLVM takes ownership of the module even if it fails.
         if f(&mut raw, module, &mut msg) != 0 {
-            // SAFETY: LLVM sets an owned message on failure.
-            let msg = unsafe { Message::from_raw(msg) };
+            let msg = Message::from_raw(msg);
 
             return Err(Error::new(msg.to_string()));
         }
@@ -223,8 +222,7 @@ impl<'c> Engine<'c> {
         let index = modules
             .iter()
             .position(|raw| {
-                // SAFETY: the module is valid and only borrowed.
-                let module = ManuallyDrop::new(unsafe { Module::from_raw(*raw) });
+                let module = ManuallyDrop::new(Module::from_raw(*raw));
 
                 module.name() == name
             })
@@ -313,7 +311,7 @@ impl<'c> Engine<'c> {
     /// `T` is a function pointer such as `extern "C" fn(i32) -> i32`, or a raw
     /// pointer to a variable.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `T` must match the symbol, and calling a function must not cause undefined
     /// behavior.
@@ -321,13 +319,12 @@ impl<'c> Engine<'c> {
     /// # Errors
     ///
     /// Fails if there is no such symbol.
-    pub unsafe fn get<T: Copy>(&self, name: &str) -> Result<Symbol<'_, T>> {
+    pub fn get<T: Copy>(&self, name: &str) -> Result<Symbol<'_, T>> {
         let addr = self
             .address(name)
             .ok_or_else(|| Error::new(format!("no address of `{name}`")))?;
 
-        // SAFETY: guaranteed by the caller. The engine keeps code and data.
-        unsafe { Symbol::new(addr) }
+        Symbol::new(addr)
     }
 
     /// Runs a function.
@@ -335,7 +332,7 @@ impl<'c> Engine<'c> {
     /// MCJIT only supports the signatures of `main` and functions without
     /// parameters, and terminates the process for others: use [`Engine::get`].
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The arguments must match the parameters, and the function must not cause
     /// undefined behavior.
@@ -344,7 +341,7 @@ impl<'c> Engine<'c> {
     ///
     /// Fails if there is no such definition, or if the number of arguments is
     /// wrong.
-    pub unsafe fn run(&self, name: &str, args: &[&GenericValue]) -> Result<GenericValue> {
+    pub fn run(&self, name: &str, args: &[&GenericValue]) -> Result<GenericValue> {
         let func = self.find(name)?;
 
         // SAFETY: the function is valid.
@@ -370,7 +367,7 @@ impl<'c> Engine<'c> {
 
     /// Runs a function with the signature of `main` and returns its exit code.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The function must have the signature of `main`, and must not cause
     /// undefined behavior.
@@ -382,7 +379,7 @@ impl<'c> Engine<'c> {
     /// # Panics
     ///
     /// Panics if a string contains a NUL byte.
-    pub unsafe fn run_main(&self, name: &str, args: &[&str], env: &[&str]) -> Result<i32> {
+    pub fn run_main(&self, name: &str, args: &[&str], env: &[&str]) -> Result<i32> {
         let func = self.find(name)?;
         let own = |list: &[&str]| -> Vec<CString> {
             list.iter()
@@ -411,20 +408,20 @@ impl<'c> Engine<'c> {
 
     /// Runs the static constructors of every module.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// They must not cause undefined behavior.
-    pub unsafe fn run_constructors(&self) {
+    pub fn run_constructors(&self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMRunStaticConstructors(self.raw) }
     }
 
     /// Runs the static destructors of every module.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// They must not cause undefined behavior.
-    pub unsafe fn run_destructors(&self) {
+    pub fn run_destructors(&self) {
         // SAFETY: guaranteed by the caller.
         unsafe { LLVMRunStaticDestructors(self.raw) }
     }

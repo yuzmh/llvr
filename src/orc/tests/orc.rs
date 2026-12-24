@@ -38,9 +38,7 @@ fn object(ir: &str) -> Buffer {
 
 /// Calls a function that returns an integer.
 fn call(jit: &LLJIT, name: &str) -> i32 {
-    // SAFETY: every test function has this type and returns a constant or the
-    // result of another one.
-    let f = unsafe { jit.get::<Nullary>(name) }.unwrap();
+    let f = jit.get::<Nullary>(name).unwrap();
 
     f()
 }
@@ -75,8 +73,7 @@ fn separates_libraries() {
     assert_eq!(jit.dylib("other"), None);
     assert!(jit.lookup("one").is_err());
 
-    // SAFETY: the type is that of the function.
-    let one = unsafe { lib.get::<Nullary>("one") }.unwrap();
+    let one = lib.get::<Nullary>("one").unwrap();
     assert_eq!(one(), 1);
 }
 
@@ -89,16 +86,14 @@ fn tracks_code() {
     gone.add_module(constant("two", 2)).unwrap();
     assert_eq!(call(&jit, "two"), 2);
 
-    // SAFETY: no address of the code is used again.
-    unsafe { gone.remove() }.unwrap();
+    gone.remove().unwrap();
     assert!(jit.lookup("two").is_err());
 
     let all = jit.main().default_tracker();
     kept.transfer(&all);
     assert_eq!(call(&jit, "one"), 1);
 
-    // SAFETY: as above.
-    unsafe { all.remove() }.unwrap();
+    all.remove().unwrap();
     assert!(jit.lookup("one").is_err());
 
     // The library replaces its default tracker, and dropping one keeps the code.
@@ -113,8 +108,7 @@ fn tracks_code() {
         .unwrap();
     assert_eq!(call(&jit, "one") + call(&jit, "two"), 7);
 
-    // SAFETY: as above.
-    unsafe { jit.main().clear() }.unwrap();
+    jit.main().clear().unwrap();
     assert!(jit.lookup("one").is_err());
 }
 
@@ -225,8 +219,7 @@ fn materializes_on_demand() {
             part.emit().unwrap();
 
             // The other symbol is left to an object.
-            // SAFETY: the object defines exactly `b`.
-            unsafe { resp.emit_object(object("define i32 @b() {\n  ret i32 7\n}\n")) };
+            resp.emit_object(object("define i32 @b() {\n  ret i32 7\n}\n"));
         },
     );
     jit.main().define(unit).unwrap();
@@ -302,8 +295,7 @@ fn replaces_units() {
         "outer",
         vec![(jit.mangle("f"), PUBLIC | SymbolFlags::CALLABLE)],
         None,
-        // SAFETY: the module defines exactly `f`.
-        |resp: Responsibility<'_>| unsafe { resp.emit_module(constant("f", 9)) },
+        |resp: Responsibility<'_>| resp.emit_module(constant("f", 9)),
     );
     jit.main().define(unit).unwrap();
 
@@ -340,8 +332,7 @@ fn suspends_lookups() {
     let jit = LLJIT::new().unwrap();
     let (send, recv) = mpsc::channel();
     jit.main().attach(Generator::new(&jit, move |request| {
-        // SAFETY: the test drops the JIT last.
-        send.send(unsafe { request.suspend() }).unwrap();
+        send.send(request.suspend()).unwrap();
 
         Ok(())
     }));
@@ -369,14 +360,12 @@ fn searches_the_process() {
     let lib = Generator::process(&jit, |name| name.as_str() == "abs").unwrap();
     jit.main().attach(lib);
 
-    // SAFETY: the type is that of `abs` in C.
-    let abs = unsafe { jit.get::<extern "C" fn(i32) -> i32>("abs") }.unwrap();
+    let abs = jit.get::<extern "C" fn(i32) -> i32>("abs").unwrap();
     assert_eq!(abs(-4), 4);
     assert!(jit.lookup("labs").is_err());
     assert!(Generator::archive(&jit, "/nonexistent.a").is_err());
 
-    // SAFETY: there is nothing to load.
-    assert!(unsafe { Generator::library(&jit, "/nonexistent.so", |_| true) }.is_err());
+    assert!(Generator::library(&jit, "/nonexistent.so", |_| true).is_err());
 }
 
 #[test]
@@ -399,8 +388,7 @@ fn compiles_lazily() {
         .define(lazy.reexport(impls, vec![alias]))
         .unwrap();
 
-    // SAFETY: the type is that of the function.
-    let fast = unsafe { jit.get::<Nullary>("fast") }.unwrap();
+    let fast = jit.get::<Nullary>("fast").unwrap();
     assert_eq!(count.load(Ordering::Relaxed), 0);
     assert_eq!(fast(), 8);
     assert_eq!(fast(), 8);
@@ -544,13 +532,10 @@ fn links_without_transforming() {
     lib.add_object(object("define i32 @three() {\n  ret i32 3\n}\n"))
         .unwrap();
 
-    // SAFETY: the types are those of the functions.
-    unsafe {
-        assert_eq!(lib.get::<Nullary>("one").unwrap()(), 1);
-        assert_eq!(lib.get::<Nullary>("two").unwrap()(), 2);
-        assert!(lib.get::<Nullary>("three").is_err());
-        tracker.remove().unwrap();
-    }
+    assert_eq!(lib.get::<Nullary>("one").unwrap()(), 1);
+    assert_eq!(lib.get::<Nullary>("two").unwrap()(), 2);
+    assert!(lib.get::<Nullary>("three").is_err());
+    tracker.remove().unwrap();
 
     assert!(lib.lookup("two").is_err());
 }

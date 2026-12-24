@@ -33,10 +33,10 @@ impl<'c> SyncScope<'c> {
 
     /// Wraps an identifier.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `ctx` must have registered the scope and outlive the inferred lifetime.
-    pub unsafe fn from_raw(id: u32, ctx: LLVMContextRef) -> Self {
+    pub fn from_raw(id: u32, ctx: LLVMContextRef) -> Self {
         // Every context has the first two scopes.
         if id < 2 {
             return Self::fixed(id);
@@ -54,15 +54,13 @@ impl<'c> SyncScope<'c> {
         self.id
     }
 
-    /// Checks that a context has the scope and returns its identifier.
+    /// Checks that a context has the scope.
     #[track_caller]
-    pub(crate) fn id_in(self, ctx: LLVMContextRef) -> u32 {
+    pub(crate) fn expect_ctx(self, ctx: LLVMContextRef) {
         assert!(
             self.ctx.is_null() || self.ctx == ctx,
             "the scope belongs to another context"
         );
-
-        self.id
     }
 }
 

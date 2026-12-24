@@ -736,12 +736,12 @@ impl<'m> DiBuilder<'m> {
     /// Replaces the elements of a structure, union, class or enumeration, and
     /// returns the resulting node.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// If the type becomes equal to another one, LLVM merges them and deletes
     /// this one, so only the returned handle may be used afterwards.
     #[track_caller]
-    pub unsafe fn replace_elems(&self, ty: Metadata<'m>, elems: &[Metadata<'m>]) -> Metadata<'m> {
+    pub fn replace_elems(&self, ty: Metadata<'m>, elems: &[Metadata<'m>]) -> Metadata<'m> {
         let mut raw = self.expect(ty, MetadataKind::CompositeType);
         let mut elems = self.raws(elems);
 

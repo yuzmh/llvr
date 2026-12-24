@@ -54,10 +54,10 @@ unsafe impl Sync for LLJIT {}
 impl LLJIT {
     /// Takes ownership of a raw JIT.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `raw` must be a valid JIT that nothing else disposes.
-    pub unsafe fn from_raw(raw: LLVMOrcLLJITRef) -> Self {
+    pub fn from_raw(raw: LLVMOrcLLJITRef) -> Self {
         Self {
             raw,
             lazy: Mutex::default(),
@@ -116,8 +116,7 @@ impl LLJIT {
     pub fn add_dylib(&self, name: &str) -> Result<Dylib<'_>> {
         let raw = self.session().add_dylib(name)?;
 
-        // SAFETY: the session owns the library.
-        Ok(unsafe { Dylib::from_raw(raw, self.raw) })
+        Ok(Dylib::from_raw(raw, self.raw))
     }
 
     /// Creates a library without the symbols that the platform adds to others.
@@ -128,16 +127,14 @@ impl LLJIT {
     pub fn add_bare_dylib(&self, name: &str) -> Result<Dylib<'_>> {
         let raw = self.session().add_bare_dylib(name)?;
 
-        // SAFETY: the session owns the library.
-        Ok(unsafe { Dylib::from_raw(raw, self.raw) })
+        Ok(Dylib::from_raw(raw, self.raw))
     }
 
     /// Looks up a library by name.
     pub fn dylib(&self, name: &str) -> Option<Dylib<'_>> {
         let raw = self.session().dylib(name)?;
 
-        // SAFETY: the session owns the library.
-        Some(unsafe { Dylib::from_raw(raw, self.raw) })
+        Some(Dylib::from_raw(raw, self.raw))
     }
 
     /// Returns the target triple.
@@ -199,7 +196,7 @@ impl LLJIT {
     /// `T` is a function pointer such as `extern "C" fn(i32) -> i32`, or a raw
     /// pointer to a variable.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// `T` must match the symbol. Calling a function must not cause undefined
     /// behavior, nor may anything it refers to: other symbols, addresses, memory
@@ -208,11 +205,10 @@ impl LLJIT {
     /// # Errors
     ///
     /// Fails as [`LLJIT::lookup`] does.
-    pub unsafe fn get<T: Copy>(&self, name: &str) -> Result<Symbol<'_, T>> {
+    pub fn get<T: Copy>(&self, name: &str) -> Result<Symbol<'_, T>> {
         let addr = self.lookup(name)?;
 
-        // SAFETY: guaranteed by the caller. The JIT keeps the code.
-        unsafe { Symbol::new(addr) }
+        Symbol::new(addr)
     }
 
     /// Transforms every module before it is compiled.
@@ -350,7 +346,7 @@ impl LLJIT {
 
     /// Disposes the stubs and then the JIT.
     ///
-    /// # Safety
+    /// # Contract
     ///
     /// The JIT must not be used again.
     unsafe fn dispose(&mut self) -> LLVMErrorRef {
