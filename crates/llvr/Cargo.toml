@@ -108,5 +108,19 @@ trybuild.workspace = true
 workspace = true
 
 [[example]]
+name = "mlir"
+required-features = [
+    "ana",
+    "mlir-arith",
+    "mlir-cf",
+    "mlir-func",
+    "mlir-llvm",
+    "mlir-memref",
+    "mlir-scf",
+    "mlir-vector",
+    "orc",
+]
+
+[[example]]
 name = "native"
 required-features = ["ana", "lld", "pass", "target"]

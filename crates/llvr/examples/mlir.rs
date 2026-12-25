@@ -37,7 +37,6 @@ fn build(ctx: &Context) -> Result<Module<'_>> {
         func::ret(b, &[total])
     });
 
-    drop(b);
     module.op().verify()?;
 
     Ok(module)

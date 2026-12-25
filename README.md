@@ -3,7 +3,7 @@
 [![CI](https://github.com/yuzmh/llvr/actions/workflows/ci.yml/badge.svg)](https://github.com/yuzmh/llvr/actions/workflows/ci.yml)
 
 LLVR is an idiomatic Rust interface to LLVM 23: IR, passes, code generation, ORC JIT,
-LLD and LTO.
+LLD, LTO and MLIR.
 
 ```rust
 use llvr::{Builder, Context, LLJIT, Module, SafeModule, Verify};
@@ -43,6 +43,10 @@ LLVR requires Rust 1.95 and LLVM 23 with its headers:
 If the first `llvm-config` in `PATH` belongs to another version, set
 `LLVM_SYS_231_PREFIX` to the prefix of LLVM 23, such as `/usr`.
 
+The feature `mlir` also requires the development files of MLIR 23, such as `libmlir-23-dev`
+of [apt.llvm.org](https://apt.llvm.org). They are searched where LLVM is, or in
+`MLIR_SYS_230_PREFIX`. `LLVR_MLIR_LINK` chooses between `shared` and `static`.
+
 ## Modules
 
 The crate root exports the types that build IR, such as `Context`, `Module`, `Builder`,
@@ -64,11 +68,13 @@ The crate root exports the types that build IR, such as `Context`, `Module`, `Bu
 | `disasm` | Disassemble                       | `Disasm`, `Symbolizer`                |
 | `remark` | Read optimization remarks         | `Parser`, `Remark`                    |
 | `lto`    | Optimize across modules           | `LtoModule`, `CodeGen`, `ThinCodeGen` |
+| `mlir`   | Build and lower MLIR              | `Module`, `Builder`, `Pipeline`       |
 
 All features are on by default except `lto`, which requires libLTO, and `lld-embed`,
 which runs LLD inside the process and requires its libraries, its headers and a C++
-compiler. `full` enables everything. `cargo doc --open` shows the documentation, with an
-example for each module.
+compiler. `full` enables everything but MLIR, where each dialect is a feature, such as
+`mlir-linalg`, and `mlir-full` enables them all. `cargo doc --open` shows the
+documentation, with an example for each module.
 
 ## License
 
