@@ -49,28 +49,28 @@ note: required by a bound in `share`
 5 | fn share<T: Sync>(_: T) {}
   |             ^^^^ required by this bound in `share`
 
-error[E0277]: `(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)` cannot be shared between threads safely
+error[E0277]: `(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)` cannot be shared between threads safely
  --> tests/fail/module_across_threads.rs:9:11
   |
 9 |     share(Module::new(&ctx, "m"));
-  |     ----- ^^^^^^^^^^^^^^^^^^^^^^ `(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)` cannot be shared between threads safely
+  |     ----- ^^^^^^^^^^^^^^^^^^^^^^ `(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)` cannot be shared between threads safely
   |     |
   |     required by a bound introduced by this call
   |
-  = help: the trait `Sync` is not implemented for `(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)`
-  = note: required for `boxed::BoxRaw<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>` to implement `Sync`
-note: required because it appears within the type `Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>`
+  = help: the trait `Sync` is not implemented for `(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)`
+  = note: required for `boxed::BoxRaw<(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)>` to implement `Sync`
+note: required because it appears within the type `Box<(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)>`
  --> $RUST/alloc/src/boxed.rs
   |
   | pub struct Box<
   |            ^^^
-  = note: required for `boxed::BoxRaw<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>` to implement `Sync`
-note: required because it appears within the type `Box<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>`
+  = note: required for `boxed::BoxRaw<Box<(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)>>` to implement `Sync`
+note: required because it appears within the type `Box<Box<(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)>>`
  --> $RUST/alloc/src/boxed.rs
   |
   | pub struct Box<
   |            ^^^
-note: required because it appears within the type `Option<Box<Box<(dyn for<'a> FnMut(Diagnostic<'a>) + Send + 'static)>>>`
+note: required because it appears within the type `Option<Box<Box<(dyn for<'a> FnMut(llvr::Diagnostic<'a>) + Send + 'static)>>>`
  --> $RUST/core/src/option.rs
   |
   | pub enum Option<T> {
@@ -98,5 +98,5 @@ note: required by a bound in `share`
   |             ^^^^ required by this bound in `share`
 help: use parentheses to call this trait object
   |
-9 |     share(Module::new(&ctx, "m")(/* Diagnostic<'_> */));
-  |                                 ++++++++++++++++++++++
+9 |     share(Module::new(&ctx, "m")(/* llvr::Diagnostic<'_> */));
+  |                                 ++++++++++++++++++++++++++++

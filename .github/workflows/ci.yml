@@ -59,8 +59,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # `lto` and `lld-embed` need libraries that only the packages for Linux have, and
-          # the one for macOS has no MLIR.
+          # `lto`, `lld-embed` and `mlir` need libraries that only the packages for Linux have.
           - {
               os: ubuntu-24.04,
               target: x86_64-unknown-linux-gnu,
