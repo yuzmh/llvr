@@ -14,10 +14,13 @@ feel like LLVM designed for Rust, not like C bindings.
 - A new part of LLVM-C goes to the crate that fits best. A new crate needs a
   concrete reason, such as a library that not everyone has.
 - Bindings come from `llvm-sys` only; `fix.rs` corrects its mistakes. No Inkwell.
-  MLIR is the crate `mlir`, behind the feature `mlir` and one for each dialect. It
-  declares what it calls in its own `sys.rs`, which a test compares with the headers.
-  Without the feature, nothing needs MLIR. The bridge to LLD, behind `lld-embed`, is the only C++, because LLD has
-  no C interface.
+  The bridge to LLD, behind `lld-embed`, is the only C++, because LLD has no C
+  interface.
+- MLIR is the crate `mlir`, behind the feature `mlir` and one for each dialect.
+  Without them, nothing needs MLIR. It declares what it calls in its own `sys.rs`,
+  which a test compares with the headers. Some functions that register parts of
+  dialects are not in the C interface: their C++ names stand there twice, for the
+  ABI of Itanium and for that of MSVC.
 - Versions and lints are set once, in the root `Cargo.toml`.
 
 ## Style

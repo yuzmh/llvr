@@ -86,9 +86,10 @@ fn main() {
     };
     let dir = Path::new(&dir);
 
+    let first = archive("MLIRCAPIIR");
     assert!(
-        dir.join("libMLIRCAPIIR.a").exists(),
-        "no `libMLIRCAPIIR.a` in {}: install the development files of MLIR 23, or set \
+        dir.join(&first).exists(),
+        "no `{first}` in {}: install the development files of MLIR 23, or set \
          `MLIR_SYS_230_PREFIX`",
         dir.display()
     );
@@ -128,9 +129,23 @@ fn main() {
         }
     }
 
-    match env::var("CARGO_CFG_TARGET_VENDOR").as_deref() {
-        Ok("apple") => println!("cargo::rustc-link-lib=c++"),
-        _ => println!("cargo::rustc-link-lib=stdc++"),
+    if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple") {
+        println!("cargo::rustc-link-lib=c++");
+    } else if !is_msvc() {
+        println!("cargo::rustc-link-lib=stdc++");
+    }
+}
+
+fn is_msvc() -> bool {
+    env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
+}
+
+/// Returns the name of the file of an archive.
+fn archive(name: &str) -> String {
+    if is_msvc() {
+        format!("{name}.lib")
+    } else {
+        format!("lib{name}.a")
     }
 }
 
@@ -163,7 +178,7 @@ fn closure(dir: &Path, roots: impl Iterator<Item = String>) -> Vec<String> {
     }
 
     // Some targets are only headers.
-    out.retain(|name| dir.join(format!("lib{name}.a")).exists());
+    out.retain(|name| dir.join(archive(name)).exists());
     out.reverse();
 
     out

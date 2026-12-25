@@ -667,120 +667,526 @@ unsafe extern "C" {
 }
 
 unsafe extern "C" {
-    #[link_name = "_ZN4mlir6affine44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6affine44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@affine@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn affineBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6affine33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6affine33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@affine@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn affineTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5arith44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5arith44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@arith@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn arithBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5arith45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5arith45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@arith@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn arithBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5arith51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5arith51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferDeallocationOpInterfaceExternalModels@arith@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn arithDealloc(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5arith47registerBufferViewFlowOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5arith47registerBufferViewFlowOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferViewFlowOpInterfaceExternalModels@arith@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn arithFlow(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5arith35registerConvertArithToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5arith35registerConvertArithToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertArithToLLVMInterface@arith@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn arithToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir13bufferization33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir13bufferization33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@bufferization@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn bufferizationTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir7builtin37registerCastOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir7builtin37registerCastOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerCastOpInterfaceExternalModels@builtin@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn builtinCasts(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir33registerBuiltinDialectTranslationERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir33registerBuiltinDialectTranslationERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBuiltinDialectTranslation@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn builtinTranslate(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir2cf45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir2cf45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@cf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn cfBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir2cf51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir2cf51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferDeallocationOpInterfaceExternalModels@cf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn cfDealloc(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir2cf41registerConvertControlFlowToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir2cf41registerConvertControlFlowToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertControlFlowToLLVMInterface@cf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn cfToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir13bufferization8func_ext45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir13bufferization8func_ext45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@func_ext@bufferization@mlir@@YAXAEAVDialectRegistry@3@@Z"
+    )]
     pub fn funcBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir4func24registerInlinerExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir4func24registerInlinerExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerInlinerExtension@func@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn funcInline(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir34registerConvertFuncToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir34registerConvertFuncToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertFuncToLLVMInterface@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn funcToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir4func33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir4func33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@func@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn funcTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3gpu44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3gpu44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@gpu@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3gpu51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3gpu51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferDeallocationOpInterfaceExternalModels@gpu@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuDealloc(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3gpu56registerOffloadingLLVMTranslationInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3gpu56registerOffloadingLLVMTranslationInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerOffloadingLLVMTranslationInterfaceExternalModels@gpu@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuOffload(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3gpu33registerConvertGpuToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3gpu33registerConvertGpuToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertGpuToLLVMInterface@gpu@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir4NVVM33registerConvertGpuToNVVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir4NVVM33registerConvertGpuToNVVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertGpuToNVVMInterface@NVVM@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuToNvvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3gpu33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3gpu33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@gpu@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn gpuTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir29registerGPUDialectTranslationERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir29registerGPUDialectTranslationERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerGPUDialectTranslation@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn gpuTranslate(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir44registerConvertToLLVMDependentDialectLoadingERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir44registerConvertToLLVMDependentDialectLoadingERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertToLLVMDependentDialectLoading@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn lazyToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6linalg42registerAllDialectInterfaceImplementationsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6linalg42registerAllDialectInterfaceImplementationsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerAllDialectInterfaceImplementations@linalg@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn linalgAll(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6linalg33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6linalg33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@linalg@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn linalgTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir4LLVM24registerInlinerInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir4LLVM24registerInlinerInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerInlinerInterface@LLVM@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn llvmInline(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir30registerLLVMDialectTranslationERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir30registerLLVMDialectTranslationERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerLLVMDialectTranslation@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn llvmTranslate(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir9transform21registerLoopExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir9transform21registerLoopExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerLoopExtension@transform@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn loopTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir34registerConvertMathToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir34registerConvertMathToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertMathToLLVMInterface@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn mathToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6memref43registerAllocationOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6memref43registerAllocationOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerAllocationOpInterfaceExternalModels@memref@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn memrefAlloc(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6memref44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6memref44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@memref@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn memrefBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6memref47registerBufferViewFlowOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6memref47registerBufferViewFlowOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferViewFlowOpInterfaceExternalModels@memref@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn memrefFlow(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6memref32registerMemorySlotExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6memref32registerMemorySlotExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerMemorySlotExternalModels@memref@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn memrefSlot(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir36registerConvertMemRefToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir36registerConvertMemRefToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertMemRefToLLVMInterface@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn memrefToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6memref33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6memref33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@memref@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn memrefTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir4NVVM41registerNVVMTargetInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir4NVVM41registerNVVMTargetInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerNVVMTargetInterfaceExternalModels@NVVM@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn nvvmTarget(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir34registerConvertNVVMToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir34registerConvertNVVMToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertNVVMToLLVMInterface@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn nvvmToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir30registerNVVMDialectTranslationERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir30registerNVVMDialectTranslationERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerNVVMDialectTranslation@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn nvvmTranslate(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir5ROCDL42registerROCDLTargetInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir5ROCDL42registerROCDLTargetInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerROCDLTargetInterfaceExternalModels@ROCDL@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn rocdlTarget(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir31registerROCDLDialectTranslationERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir31registerROCDLDialectTranslationERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerROCDLDialectTranslation@mlir@@YAXAEAVDialectRegistry@1@@Z"
+    )]
     pub fn rocdlTranslate(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3scf44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3scf44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@scf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn scfBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3scf45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3scf45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@scf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn scfBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3scf51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3scf51registerBufferDeallocationOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferDeallocationOpInterfaceExternalModels@scf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn scfDealloc(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir3scf33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir3scf33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@scf@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn scfTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor42registerInferTypeOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor42registerInferTypeOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerInferTypeOpInterfaceExternalModels@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorInfer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor39registerSubsetOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor39registerSubsetOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerSubsetOpInterfaceExternalModels@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorSubset(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor37registerTilingInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor37registerTilingInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTilingInterfaceExternalModels@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorTiling(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6tensor33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6tensor33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@tensor@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn tensorTransform(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir2ub32registerConvertUBToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir2ub32registerConvertUBToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertUBToLLVMInterface@ub@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn ubToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6vector44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6vector44registerValueBoundsOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerValueBoundsOpInterfaceExternalModels@vector@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn vectorBounds(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6vector45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6vector45registerBufferizableOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerBufferizableOpInterfaceExternalModels@vector@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn vectorBuffer(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6vector39registerSubsetOpInterfaceExternalModelsERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6vector39registerSubsetOpInterfaceExternalModelsERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerSubsetOpInterfaceExternalModels@vector@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn vectorSubset(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6vector36registerConvertVectorToLLVMInterfaceERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6vector36registerConvertVectorToLLVMInterfaceERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerConvertVectorToLLVMInterface@vector@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn vectorToLlvm(reg: MlirDialectRegistry);
-    #[link_name = "_ZN4mlir6vector33registerTransformDialectExtensionERNS_15DialectRegistryE"]
+    #[cfg_attr(
+        not(target_env = "msvc"),
+        link_name = "_ZN4mlir6vector33registerTransformDialectExtensionERNS_15DialectRegistryE"
+    )]
+    #[cfg_attr(
+        target_env = "msvc",
+        link_name = "?registerTransformDialectExtension@vector@mlir@@YAXAEAVDialectRegistry@2@@Z"
+    )]
     pub fn vectorTransform(reg: MlirDialectRegistry);
 }
