@@ -26,11 +26,19 @@ const FEATURES: [(&str, &[&str], &[&str]); 16] = [
     (
         "TENSOR",
         &["Tensor"],
-        &["TensorAllExtensions", "TensorTransforms"],
+        &[
+            "TensorAllExtensions",
+            "TensorInferTypeOpInterfaceImpl",
+            "TensorTransforms",
+        ],
     ),
     ("VECTOR", &["Vector"], &["VectorTransforms"]),
     ("MEMREF", &["MemRef"], &["MemRefTransforms"]),
-    ("ARITH", &["Arith"], &["ArithTransforms"]),
+    (
+        "ARITH",
+        &["Arith"],
+        &["ArithTransforms", "ArithValueBoundsOpInterfaceImpl"],
+    ),
     ("MATH", &["Math"], &[]),
     ("CF", &["ControlFlow"], &["ControlFlowTransforms"]),
     ("FUNC", &["Func"], &["FuncInlinerExtension"]),
@@ -154,6 +162,8 @@ fn closure(dir: &Path, roots: impl Iterator<Item = String>) -> Vec<String> {
         visit(&root, &needs, &mut seen, &mut out);
     }
 
+    // Some targets are only headers.
+    out.retain(|name| dir.join(format!("lib{name}.a")).exists());
     out.reverse();
 
     out
