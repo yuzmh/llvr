@@ -532,6 +532,12 @@ unsafe extern "C" {
     pub fn mlirGetDialectHandle__cf__() -> MlirDialectHandle;
 
     // mlir-c/Dialect/Func.h
+    pub fn mlirFuncSetArgAttr(
+        op: MlirOperation,
+        pos: isize,
+        name: MlirStringRef,
+        attr: MlirAttribute,
+    );
     pub fn mlirGetDialectHandle__func__() -> MlirDialectHandle;
 
     // mlir-c/Dialect/GPU.h
@@ -539,9 +545,28 @@ unsafe extern "C" {
 
     // mlir-c/Dialect/LLVM.h
     pub fn mlirGetDialectHandle__llvm__() -> MlirDialectHandle;
+    pub fn mlirLLVMArrayTypeGet(element_type: MlirType, num_elements: c_uint) -> MlirType;
+    pub fn mlirLLVMFunctionTypeGet(
+        result_type: MlirType,
+        n_argument_types: isize,
+        argument_types: *const MlirType,
+        is_var_arg: bool,
+    ) -> MlirType;
+    pub fn mlirLLVMFunctionTypeGetInput(ty: MlirType, pos: isize) -> MlirType;
+    pub fn mlirLLVMFunctionTypeGetNumInputs(ty: MlirType) -> isize;
+    pub fn mlirLLVMPointerTypeGet(ctx: MlirContext, address_space: c_uint) -> MlirType;
+    pub fn mlirLLVMStructTypeLiteralGetChecked(
+        loc: MlirLocation,
+        n_field_types: isize,
+        field_types: *const MlirType,
+        is_packed: bool,
+    ) -> MlirType;
+    pub fn mlirLLVMVoidTypeGet(ctx: MlirContext) -> MlirType;
+    pub fn mlirTypeIsALLVMFunctionType(ty: MlirType) -> bool;
 
     // mlir-c/Dialect/Linalg.h
     pub fn mlirGetDialectHandle__linalg__() -> MlirDialectHandle;
+    pub fn mlirLinalgFillBuiltinNamedOpRegion(mlir_op: MlirOperation);
 
     // mlir-c/Dialect/Math.h
     pub fn mlirGetDialectHandle__math__() -> MlirDialectHandle;

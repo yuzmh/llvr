@@ -72,6 +72,29 @@ macro_rules! print {
     };
 }
 
+/// Defines functions for operations whose only result has the type of the operands.
+#[allow(unused_macros, reason = "it is for the dialects")]
+macro_rules! ops {
+    ($args:tt $($(#[$doc:meta])* $name:ident = $op:literal;)*) => {
+        $(ops! { @one $args $(#[$doc])* $name = $op })*
+    };
+
+    (@one ($first:ident $(, $more:ident)*) $(#[$doc:meta])* $name:ident = $op:literal) => {
+        $(#[$doc])*
+        pub fn $name<'m>(
+            b: &crate::Builder<'m>,
+            $first: crate::Value<'m>,
+            $($more: crate::Value<'m>,)*
+        ) -> crate::Value<'m> {
+            b.op($op)
+                .operands(&[$first $(, $more)*])
+                .results(&[$first.ty()])
+                .build()
+                .result(0)
+        }
+    };
+}
+
 /// Lets MLIR print into a formatter, without a string between them.
 pub fn print(f: &mut Formatter<'_>, run: impl FnOnce(MlirStringCallback, *mut c_void)) -> Result {
     extern "C" fn write(part: MlirStringRef, data: *mut c_void) {

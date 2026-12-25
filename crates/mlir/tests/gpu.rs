@@ -43,7 +43,6 @@ fn kernel(ctx: &Context) -> Module<'_> {
         })
     });
 
-    drop(b);
     module.op().verify().unwrap();
 
     module

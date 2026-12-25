@@ -31,20 +31,42 @@
 #[macro_use]
 mod handle;
 
+#[cfg(feature = "affine")]
+pub mod affine;
+#[cfg(feature = "arith")]
+pub mod arith;
 mod attr;
 mod block;
 mod builder;
 mod ctx;
 mod diag;
+#[cfg(feature = "func")]
+pub mod func;
+#[cfg(feature = "gpu")]
+pub mod gpu;
+#[cfg(feature = "linalg")]
+pub mod linalg;
+#[cfg(feature = "llvm")]
+pub mod llvm;
 mod loc;
 mod map;
+#[cfg(feature = "math")]
+pub mod math;
+#[cfg(feature = "memref")]
+pub mod memref;
 mod module;
 mod op;
 mod pass;
+#[cfg(feature = "scf")]
+pub mod scf;
 mod setup;
 pub mod sys;
+#[cfg(feature = "tensor")]
+pub mod tensor;
 mod ty;
 mod val;
+#[cfg(feature = "vector")]
+pub mod vector;
 
 pub use attr::Attr;
 pub use block::{Block, Region};

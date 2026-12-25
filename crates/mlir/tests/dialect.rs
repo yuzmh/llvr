@@ -81,7 +81,6 @@ fn tensors(ctx: &Context) -> Module<'_> {
         func::ret(b, &[sum.result(0)]);
     });
 
-    drop(b);
     module.op().verify().unwrap();
 
     module
