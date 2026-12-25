@@ -99,6 +99,7 @@ dependencies = [
  "llvr-link",
  "llvr-lld",
  "llvr-lto",
+ "llvr-mlir",
  "llvr-obj",
  "llvr-orc",
  "llvr-pass",
@@ -198,6 +199,16 @@ dependencies = [
  "llvr-ir",
  "llvr-obj",
  "llvr-target",
+]
+
+[[package]]
+name = "llvr-mlir"
+version = "0.1.0"
+dependencies = [
+ "llvm-sys",
+ "llvr-ana",
+ "llvr-core",
+ "llvr-orc",
 ]
 
 [[package]]

@@ -1,0 +1,46 @@
+[package]
+name = "llvr-mlir"
+description = "MLIR for LLVR: building, passes and translation to LLVM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+# Each feature adds a dialect with its passes, and what it needs of the others that are
+# enabled. Those of the first group compute, those of the second lead to LLVM.
+affine = []
+arith = []
+linalg = []
+math = []
+scf = []
+tensor = []
+
+bufferization = []
+cf = []
+func = []
+llvm = []
+memref = []
+vector = []
+
+# Scripts that transform other operations, such as tiling.
+transform = []
+
+# Kernels for GPUs. They are also possible without, as functions of `llvm`.
+gpu = []
+nvvm = ["llvm"]
+rocdl = ["llvm"]
+
+[dependencies]
+llvm-sys.workspace = true
+llvr-core.workspace = true
+
+[dev-dependencies]
+llvr-ana.workspace = true
+llvr-orc.workspace = true
+
+[lints]
+workspace = true

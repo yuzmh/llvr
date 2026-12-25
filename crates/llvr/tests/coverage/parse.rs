@@ -42,16 +42,16 @@ impl Api {
     }
 }
 
-/// Lists the files with an extension below a directory.
-pub fn files(dir: &Path, extension: &str) -> Vec<PathBuf> {
+/// Lists the files below a directory whose names have an ending.
+pub fn files(dir: &Path, end: &str) -> Vec<PathBuf> {
     let mut out = Vec::new();
 
     for entry in fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
         let path = entry.unwrap().path();
 
         if path.is_dir() {
-            out.extend(files(&path, extension));
-        } else if path.extension().is_some_and(|e| e == extension) {
+            out.extend(files(&path, end));
+        } else if path.to_str().is_some_and(|p| p.ends_with(end)) {
             out.push(path);
         }
     }
@@ -150,7 +150,7 @@ fn is_handle(name: &str) -> bool {
 
 fn is_func(name: &str) -> bool {
     (name.starts_with("LLVM") && !name.starts_with("LLVM_"))
-        || ["lto_", "thinlto_", "llvm_blake3_"]
+        || ["lto_", "thinlto_", "llvm_blake3_", "mlir"]
             .iter()
             .any(|p| name.starts_with(p))
 }
@@ -165,7 +165,9 @@ fn c_type(tokens: &[&str], arg: bool) -> String {
         .iter()
         .filter(|t| t.chars().all(|c| c.is_alphanumeric() || c == '_'))
         .filter(|t| {
-            !matches!(**t, "const" | "struct" | "enum" | "extern") && !t.starts_with("LLVM_")
+            !matches!(**t, "const" | "struct" | "enum" | "extern")
+                && !t.starts_with("LLVM_")
+                && !t.starts_with("MLIR_")
         })
         .collect();
     let stars =
@@ -195,6 +197,7 @@ fn c_type(tokens: &[&str], arg: bool) -> String {
         "unsigned short" | "uint16_t" => "u16",
         "uint8_t" | "unsigned char" => "u8",
         "size_t" | "uintptr_t" => "usize",
+        "intptr_t" => "isize",
         "double" => "f64",
         "_Bool" => "bool",
         other => other,
@@ -203,11 +206,11 @@ fn c_type(tokens: &[&str], arg: bool) -> String {
     "*".repeat(stars) + base
 }
 
-/// Reads the headers below a directory.
-pub fn headers(dir: &Path) -> Api {
+/// Reads the headers below a directory whose names have an ending.
+pub fn headers(dir: &Path, end: &str) -> Api {
     let mut api = Api::default();
 
-    for path in files(dir, "h") {
+    for path in files(dir, end) {
         // Lines of the preprocessor may continue on the next one.
         let text = strip(&fs::read_to_string(&path).unwrap()).replace("\\\n", " ");
         let text: String = text
@@ -239,6 +242,7 @@ pub fn headers(dir: &Path) -> Api {
                     && !ty.is_empty()
                     && !ty.contains(&"{")
                     && !ty.contains(&"struct")
+                    && !ty.contains(&"enum")
                 {
                     api.alias.insert((*name).into(), c_type(ty, false));
                 }

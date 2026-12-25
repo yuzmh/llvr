@@ -13,8 +13,10 @@ feel like LLVM designed for Rust, not like C bindings.
   way round, and never define a handle twice.
 - A new part of LLVM-C goes to the crate that fits best. A new crate needs a
   concrete reason, such as a library that not everyone has.
-- Bindings come from `llvm-sys` only; `fix.rs` corrects its mistakes. No Inkwell,
-  no MLIR. The bridge to LLD, behind `lld-embed`, is the only C++, because LLD has
+- Bindings come from `llvm-sys` only; `fix.rs` corrects its mistakes. No Inkwell.
+  MLIR is the crate `mlir`, behind the feature `mlir` and one for each dialect. It
+  declares what it calls in its own `sys.rs`, which a test compares with the headers.
+  Without the feature, nothing needs MLIR. The bridge to LLD, behind `lld-embed`, is the only C++, because LLD has
   no C interface.
 - Versions and lints are set once, in the root `Cargo.toml`.
 

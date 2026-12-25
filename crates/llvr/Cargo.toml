@@ -27,7 +27,7 @@ default = [
     "disasm",
     "remark",
 ]
-# Everything. `lto` needs libLTO. `lld-embed` needs a C++ compiler, and the
+# Everything but MLIR. `lto` needs libLTO. `lld-embed` needs a C++ compiler, and the
 # headers and libraries of LLD.
 full = ["default", "lto", "lld-embed"]
 ir = ["dep:llvr-ir"]
@@ -45,6 +45,42 @@ lld-embed = ["lld", "llvr-lld/embed"]
 lto = ["dep:llvr-lto"]
 disasm = ["dep:llvr-disasm"]
 remark = ["dep:llvr-remark"]
+# MLIR, which needs its own libraries, and a feature for each dialect.
+mlir = ["dep:llvr-mlir"]
+mlir-full = [
+    "mlir-affine",
+    "mlir-arith",
+    "mlir-linalg",
+    "mlir-math",
+    "mlir-scf",
+    "mlir-tensor",
+    "mlir-bufferization",
+    "mlir-cf",
+    "mlir-func",
+    "mlir-llvm",
+    "mlir-memref",
+    "mlir-vector",
+    "mlir-transform",
+    "mlir-gpu",
+    "mlir-nvvm",
+    "mlir-rocdl",
+]
+mlir-affine = ["mlir", "llvr-mlir/affine"]
+mlir-arith = ["mlir", "llvr-mlir/arith"]
+mlir-linalg = ["mlir", "llvr-mlir/linalg"]
+mlir-math = ["mlir", "llvr-mlir/math"]
+mlir-scf = ["mlir", "llvr-mlir/scf"]
+mlir-tensor = ["mlir", "llvr-mlir/tensor"]
+mlir-bufferization = ["mlir", "llvr-mlir/bufferization"]
+mlir-cf = ["mlir", "llvr-mlir/cf"]
+mlir-func = ["mlir", "llvr-mlir/func"]
+mlir-llvm = ["mlir", "llvr-mlir/llvm"]
+mlir-memref = ["mlir", "llvr-mlir/memref"]
+mlir-vector = ["mlir", "llvr-mlir/vector"]
+mlir-transform = ["mlir", "llvr-mlir/transform"]
+mlir-gpu = ["mlir", "llvr-mlir/gpu"]
+mlir-nvvm = ["mlir", "llvr-mlir/nvvm"]
+mlir-rocdl = ["mlir", "llvr-mlir/rocdl"]
 
 [dependencies]
 llvm-sys.workspace = true
@@ -58,6 +94,7 @@ llvr-ir = { workspace = true, optional = true }
 llvr-link = { workspace = true, optional = true }
 llvr-lld = { workspace = true, optional = true }
 llvr-lto = { workspace = true, optional = true }
+llvr-mlir = { workspace = true, optional = true }
 llvr-obj = { workspace = true, optional = true }
 llvr-orc = { workspace = true, optional = true }
 llvr-pass = { workspace = true, optional = true }

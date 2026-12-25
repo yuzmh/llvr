@@ -24,6 +24,7 @@ llvr-ir = { version = "0.1.0", path = "crates/ir" }
 llvr-link = { version = "0.1.0", path = "crates/link" }
 llvr-lld = { version = "0.1.0", path = "crates/lld" }
 llvr-lto = { version = "0.1.0", path = "crates/lto" }
+llvr-mlir = { version = "0.1.0", path = "crates/mlir" }
 llvr-obj = { version = "0.1.0", path = "crates/obj" }
 llvr-orc = { version = "0.1.0", path = "crates/orc" }
 llvr-pass = { version = "0.1.0", path = "crates/pass" }

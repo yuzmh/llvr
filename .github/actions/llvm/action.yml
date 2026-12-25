@@ -1,5 +1,5 @@
 name: LLVM
-description: Installs LLVM 23 and tells llvm-sys where it is
+description: Installs LLVM 23, with MLIR on Linux, and tells llvm-sys where it is
 
 runs:
   using: composite
@@ -15,7 +15,8 @@ runs:
           sudo tee /etc/apt/sources.list.d/llvm.list
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends \
-          llvm-23-dev llvm-23-linker-tools lld-23 liblld-23-dev
+          llvm-23-dev llvm-23-linker-tools lld-23 liblld-23-dev \
+          libmlir-23-dev
         echo "LLVM_SYS_231_PREFIX=/usr/lib/llvm-23" >> "$GITHUB_ENV"
         echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
         # The loader does not know the folder of libLTO.

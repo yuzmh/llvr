@@ -26,11 +26,15 @@ fn output(program: &str, args: &[&str]) -> String {
 }
 
 fn llvm_headers() -> Api {
+    headers(&include().join("llvm-c"), ".h")
+}
+
+/// The folder with the headers of LLVM.
+fn include() -> PathBuf {
     let config = option_env!("LLVM_SYS_231_PREFIX")
         .map_or("llvm-config".into(), |p| format!("{p}/bin/llvm-config"));
-    let dir = output(&config, &["--includedir"]);
 
-    headers(&Path::new(dir.trim()).join("llvm-c"))
+    output(&config, &["--includedir"]).trim().into()
 }
 
 /// Finds the sources of llvm-sys, which Cargo has already downloaded.
@@ -53,7 +57,7 @@ fn llvm_sys() -> Api {
         .find(|s| s.contains("llvm-sys-") && s.ends_with("Cargo.toml"))
         .expect("Cargo knows llvm-sys");
 
-    foreign(&files(&Path::new(path).with_file_name("src"), "rs"))
+    foreign(&files(&Path::new(path).with_file_name("src"), ".rs"))
 }
 
 /// Lists the sources of every crate, without tests and build scripts.
@@ -62,7 +66,7 @@ fn sources() -> Vec<PathBuf> {
 
     std::fs::read_dir(root)
         .unwrap()
-        .flat_map(|dir| files(&dir.unwrap().path().join("src"), "rs"))
+        .flat_map(|dir| files(&dir.unwrap().path().join("src"), ".rs"))
         .collect()
 }
 
@@ -106,6 +110,42 @@ fn bindings_match_the_headers() {
     }
 
     assert!(c.funcs.len() > 1000, "the headers are incomplete");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The declarations of MLIR must agree with its headers, and each must have a use. That
+/// those without a header exist is for the linker to tell.
+#[cfg(feature = "mlir")]
+#[test]
+fn bindings_match_the_headers_of_mlir() {
+    let dir =
+        option_env!("MLIR_SYS_230_PREFIX").map_or_else(include, |p| Path::new(p).join("include"));
+    let c = headers(&dir.join("mlir-c"), ".h");
+    // TableGen writes the functions that register passes.
+    let passes = headers(&dir.join("mlir"), ".capi.h.inc");
+
+    let (own, rest): (Vec<_>, Vec<_>) = sources()
+        .into_iter()
+        .partition(|p| p.ends_with("mlir/src/sys.rs"));
+    let sys = foreign(&own);
+    let used = mentions(&rest);
+    let mut wrong = Vec::new();
+
+    for name in sys.funcs.keys() {
+        let want = c.signature(name).or_else(|| passes.signature(name));
+        let have = sys.signature(name);
+
+        // A macro declares the handles of dialects.
+        if want != have && !name.starts_with("mlirGetDialectHandle__") {
+            wrong.push(format!("{name}: {want:?} in C, but {have:?}"));
+        }
+
+        if used.binary_search(name).is_err() {
+            wrong.push(format!("{name} has no use"));
+        }
+    }
+
+    assert!(sys.funcs.len() > 200, "the declarations are incomplete");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 

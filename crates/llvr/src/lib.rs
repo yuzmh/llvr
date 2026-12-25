@@ -31,6 +31,9 @@
 //! needs libLTO, and `lld-embed`, which needs a C++ compiler and the library of
 //! LLD.
 //!
+//! The feature `mlir` adds [`mlir`], which needs the libraries of MLIR, and `mlir-arith`
+//! and others add its dialects. `mlir-full` has them all.
+//!
 //! On Windows, LLVM is linked statically. Its official archive also needs zlib,
 //! zstd, libxml2 and `-C target-feature=+crt-static`. The file
 //! `.github/actions/llvm/action.yml` in the repository shows how to provide them.
@@ -48,6 +51,7 @@
 //! | run code now | [`LLJIT`], or the older [`Engine`] |
 //! | describe the source | [`DiBuilder`] |
 //! | inspect files and code | [`Binary`], [`Disasm`], [`remark`] |
+//! | start from MLIR | [`mlir::Builder`], [`mlir::Pipeline`], [`mlir::Module::to_llvm`] |
 //!
 //! # Ownership
 //!
@@ -130,6 +134,8 @@ pub use llvr_link::{self as link, link};
 pub use llvr_lld::{self as lld, Flavor, Linker};
 #[cfg(feature = "lto")]
 pub use llvr_lto::{self as lto, CodeGen, LtoInput, LtoModule, ThinCodeGen, ThinObjects};
+#[cfg(feature = "mlir")]
+pub use llvr_mlir as mlir;
 #[cfg(feature = "obj")]
 pub use llvr_obj::{self as obj, Binary, BinaryKind, Reloc, Relocs, Section, Sections, Symbols};
 #[cfg(feature = "orc")]
